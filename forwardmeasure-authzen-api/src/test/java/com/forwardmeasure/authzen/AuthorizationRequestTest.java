@@ -62,7 +62,7 @@ class AuthorizationRequestTest {
   @Test
   void carriesTheTypedActionAsIs() {
     AuthorizationRequest request =
-        new AuthorizationRequest(ACTOR, RESOURCE, TestAction.READ, "correlation-1", Map.of());
+        new AuthorizationRequest(ACTOR, RESOURCE, TestAction.READ, UUID.randomUUID(), Map.of());
     assertEquals(TestAction.READ, request.action());
     assertEquals("widget:read", request.action().scope());
   }
@@ -71,23 +71,24 @@ class AuthorizationRequestTest {
   void rejectsANullAction() {
     assertThrows(
         NullPointerException.class,
-        () -> new AuthorizationRequest(ACTOR, RESOURCE, null, "correlation-1", Map.of()));
+        () -> new AuthorizationRequest(ACTOR, RESOURCE, null, UUID.randomUUID(), Map.of()));
   }
 
   @Test
-  void rejectsABlankCorrelationId() {
+  void rejectsANullCorrelationId() {
     assertThrows(
         IllegalArgumentException.class,
-        () -> new AuthorizationRequest(ACTOR, RESOURCE, TestAction.READ, "", Map.of()));
+        () -> new AuthorizationRequest(ACTOR, RESOURCE, TestAction.READ, null, Map.of()));
   }
 
   @Test
   void rejectsANullOrganizationOrResource() {
     assertThrows(
         NullPointerException.class,
-        () -> new AuthorizationRequest(null, RESOURCE, TestAction.READ, "correlation-1", Map.of()));
+        () ->
+            new AuthorizationRequest(null, RESOURCE, TestAction.READ, UUID.randomUUID(), Map.of()));
     assertThrows(
         NullPointerException.class,
-        () -> new AuthorizationRequest(ACTOR, null, TestAction.READ, "correlation-1", Map.of()));
+        () -> new AuthorizationRequest(ACTOR, null, TestAction.READ, UUID.randomUUID(), Map.of()));
   }
 }

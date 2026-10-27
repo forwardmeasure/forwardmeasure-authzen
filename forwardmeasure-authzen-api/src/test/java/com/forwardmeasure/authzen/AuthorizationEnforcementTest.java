@@ -49,7 +49,7 @@ class AuthorizationEnforcementTest {
           new ActiveOrganization(new TenantId(UUID.randomUUID()), "org", "actor", Set.of()),
           new AuthorizationResource("population", "population-1", Map.of()),
           TestAction.READ,
-          "request-correlation",
+          UUID.randomUUID(),
           Map.of());
 
   @Test
@@ -64,7 +64,7 @@ class AuthorizationEnforcementTest {
             () ->
                 service(r -> new AuthorizationDecision(false, r.correlationId(), Map.of()))
                     .requireAuthorized(request));
-    assertTrue(denied.getMessage().contains(request.correlationId()));
+    assertTrue(denied.getMessage().contains(request.correlationId().toString()));
   }
 
   @Test
@@ -99,12 +99,13 @@ class AuthorizationEnforcementTest {
   void decisionContextIsAnImmutableSnapshotAndRequiresCorrelation() {
     var context = new HashMap<String, Object>();
     context.put("policy", "version-1");
-    var decision = new AuthorizationDecision(false, "decision-1", context);
+    var decision = new AuthorizationDecision(false, UUID.randomUUID(), context);
     context.put("policy", "version-2");
     assertFalse(decision.permitted());
     assertEquals("version-1", decision.context().get("policy"));
     assertThrows(UnsupportedOperationException.class, () -> decision.context().put("permit", true));
-    for (String correlation : new String[] {null, " ", ""}) {
+    {
+      UUID correlation = null;
       assertThrows(
           IllegalArgumentException.class,
           () -> new AuthorizationDecision(true, correlation, Map.of()));
@@ -118,7 +119,8 @@ class AuthorizationEnforcementTest {
                   correlation,
                   Map.of()));
     }
-    assertThrows(NullPointerException.class, () -> new AuthorizationDecision(true, "id", null));
+    assertThrows(
+        NullPointerException.class, () -> new AuthorizationDecision(true, UUID.randomUUID(), null));
   }
 
   private static AuthorizationService service(

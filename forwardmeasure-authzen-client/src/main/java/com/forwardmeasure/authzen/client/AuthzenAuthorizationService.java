@@ -36,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -131,7 +132,7 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
     return List.copyOf(decisions);
   }
 
-  private JsonNode post(java.net.URI endpoint, String correlationId, Object payload) {
+  private JsonNode post(java.net.URI endpoint, UUID correlationId, Object payload) {
     String token = tokenSupplier.bearerToken();
     if (token == null || token.isBlank()) {
       throw unavailable("AuthZEN bearer token is missing", null);
@@ -143,7 +144,7 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
               .timeout(configuration.requestTimeout())
               .header("Authorization", "Bearer " + token)
               .header("Content-Type", "application/json")
-              .header("X-Request-ID", correlationId)
+              .header("X-Request-ID", correlationId.toString())
               .POST(HttpRequest.BodyPublishers.ofString(requestBody))
               .build();
       HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -151,7 +152,7 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
         throw unavailable("AuthZEN rejected evaluation with HTTP " + response.statusCode(), null);
       }
       String echoed = response.headers().firstValue("X-Request-ID").orElse("");
-      if (!correlationId.equals(echoed)) {
+      if (!correlationId.toString().equalsIgnoreCase(echoed)) {
         throw unavailable("AuthZEN did not preserve audit correlation", null);
       }
       return mapper.readTree(response.body());

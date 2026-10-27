@@ -18,6 +18,7 @@ package com.forwardmeasure.authzen;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * {@code action} is a real, typed {@link Action} - each product's own action vocabulary (fowf's
@@ -42,14 +43,14 @@ public record AuthorizationRequest(
     ActiveOrganization organization,
     AuthorizationResource resource,
     Action action,
-    String correlationId,
+    UUID correlationId,
     Map<String, Object> context) {
   public AuthorizationRequest {
     Objects.requireNonNull(organization, "organization");
     Objects.requireNonNull(resource, "resource");
     Objects.requireNonNull(action, "action");
-    if (correlationId == null || correlationId.isBlank()) {
-      throw new IllegalArgumentException("correlationId must not be blank");
+    if (correlationId == null) {
+      throw new IllegalArgumentException("correlationId must not be null");
     }
     context = Map.copyOf(Objects.requireNonNull(context, "context"));
   }

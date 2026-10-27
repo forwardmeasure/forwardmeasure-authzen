@@ -131,7 +131,7 @@ class AuthzenAuthorizationServiceTest {
             first.organization(),
             new AuthorizationResource("widget", "widgets", Map.of()),
             TestAction.DELETE,
-            "batch",
+            first.correlationId(),
             Map.of());
     var decisions = service(() -> "token").evaluateBatch(List.of(first, second));
     assertTrue(decisions.get(0).permitted());
@@ -207,7 +207,7 @@ class AuthzenAuthorizationServiceTest {
     assertTrue(service.evaluate(first).permitted());
     var sameWithNewAudit = request("org-a", Set.of("reader"), "new-audit");
     var hit = service.evaluate(sameWithNewAudit);
-    assertEquals("new-audit", hit.correlationId());
+    assertEquals(sameWithNewAudit.correlationId(), hit.correlationId());
     assertEquals(Boolean.TRUE, hit.context().get("cache"));
     assertEquals(1, calls.get());
     time.now = time.now.plusSeconds(30);
@@ -288,7 +288,7 @@ class AuthzenAuthorizationServiceTest {
             roles),
         new AuthorizationResource("widget", "widgets", Map.of()),
         TestAction.READ,
-        correlation,
+        UUID.nameUUIDFromBytes(correlation.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
         Map.of());
   }
 

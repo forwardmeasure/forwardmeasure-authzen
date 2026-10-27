@@ -16,11 +16,17 @@
  */
 package com.forwardmeasure.authzen;
 
+import java.util.UUID;
+
 /** The caller is authenticated but not entitled to this action on this resource. */
 public final class AuthorizationDeniedException extends RuntimeException {
   private static final long serialVersionUID = 1L;
 
-  public AuthorizationDeniedException(String correlationId) {
+  public AuthorizationDeniedException(UUID correlationId) {
     super("Authorization denied; correlationId=" + correlationId);
+  }
+
+  public AuthorizationDeniedException(UUID correlationId, Throwable cause) {
+    super("Authorization denied; correlationId=" + correlationId, cause);
   }
 }

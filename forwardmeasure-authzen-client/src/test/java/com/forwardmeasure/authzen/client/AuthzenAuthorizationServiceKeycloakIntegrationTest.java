@@ -132,7 +132,7 @@ class AuthzenAuthorizationServiceKeycloakIntegrationTest {
                 actor,
                 new AuthorizationResource(RESOURCE_TYPE, RESOURCE_ID, Map.of()),
                 GRANTED_SCOPE,
-                "correlation-permit",
+                UUID.randomUUID(),
                 Map.of()));
     assertTrue(decision.permitted(), "a role holding the granted scope must be permitted");
   }
@@ -145,7 +145,7 @@ class AuthzenAuthorizationServiceKeycloakIntegrationTest {
                 actor,
                 new AuthorizationResource(RESOURCE_TYPE, RESOURCE_ID, Map.of()),
                 UNGRANTED_SCOPE,
-                "correlation-deny",
+                UUID.randomUUID(),
                 Map.of()));
     assertFalse(decision.permitted(), "a scope never granted to this role must be denied");
   }
@@ -169,7 +169,7 @@ class AuthzenAuthorizationServiceKeycloakIntegrationTest {
                 unresolvable,
                 new AuthorizationResource(RESOURCE_TYPE, RESOURCE_ID, Map.of()),
                 GRANTED_SCOPE,
-                "correlation-unresolvable",
+                UUID.randomUUID(),
                 Map.of()));
     assertFalse(decision.permitted(), "a subject that is no Keycloak user must be denied");
   }
@@ -181,7 +181,7 @@ class AuthzenAuthorizationServiceKeycloakIntegrationTest {
             actor,
             new AuthorizationResource(RESOURCE_TYPE, RESOURCE_ID, Map.of()),
             GRANTED_SCOPE,
-            "correlation-require-permit",
+            UUID.randomUUID(),
             Map.of()));
     org.junit.jupiter.api.Assertions.assertThrows(
         com.forwardmeasure.authzen.AuthorizationDeniedException.class,
@@ -191,7 +191,7 @@ class AuthzenAuthorizationServiceKeycloakIntegrationTest {
                     actor,
                     new AuthorizationResource(RESOURCE_TYPE, RESOURCE_ID, Map.of()),
                     UNGRANTED_SCOPE,
-                    "correlation-require-deny",
+                    UUID.randomUUID(),
                     Map.of())));
   }
 
