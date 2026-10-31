@@ -30,7 +30,9 @@ public interface AuthorizationService {
   List<AuthorizationDecision> evaluateBatch(List<AuthorizationRequest> requests);
 
   default void requireAuthorized(AuthorizationRequest request) {
-    if (!evaluate(request).permitted()) {
+    AuthorizationDecision decision = evaluate(request);
+    if (!decision.permitted()) {
+      AuthorizationDenials.record(request, decision);
       throw new AuthorizationDeniedException(request.correlationId());
     }
   }

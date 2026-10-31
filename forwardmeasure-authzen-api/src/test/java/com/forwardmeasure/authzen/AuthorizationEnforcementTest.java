@@ -135,4 +135,31 @@ class AuthorizationEnforcementTest {
       }
     };
   }
+
+  @Test
+  void aDenialNamesTheActorActionResourceAndThePolicyDecisionPointsReason() {
+    UUID correlation = UUID.randomUUID();
+    var request =
+        new AuthorizationRequest(
+            new ActiveOrganization(
+                new TenantId(UUID.randomUUID()),
+                "org-1",
+                "service-account-1",
+                Set.of("resolution-application-caller")),
+            new AuthorizationResource("population", "population-1", Map.of("name", "private")),
+            TestAction.WRITE,
+            correlation,
+            Map.of("action_code", "approve"));
+    String described =
+        AuthorizationDenials.describe(
+            request,
+            new AuthorizationDecision(false, correlation, Map.of("reason", "no matching policy")));
+    assertTrue(described.contains("actor service-account-1"), described);
+    assertTrue(described.contains("roles [resolution-application-caller]"), described);
+    assertTrue(described.contains("for population:write on population:population-1"), described);
+    assertTrue(described.contains("action_code=approve"), described);
+    assertTrue(described.contains("reason=no matching policy"), described);
+    assertTrue(described.contains("correlationId=" + correlation), described);
+    assertFalse(described.contains("private"), "resource properties may carry user data");
+  }
 }
