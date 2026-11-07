@@ -28,7 +28,7 @@ import com.forwardmeasure.authzen.ActiveOrganization;
 import com.forwardmeasure.authzen.AuthorizationRequest;
 import com.forwardmeasure.authzen.AuthorizationResource;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
-import com.forwardmeasure.jpa.tenancy.TenantId;
+import com.forwardmeasure.platform.identifiers.TenantId;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;

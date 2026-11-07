@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
-import com.forwardmeasure.jpa.tenancy.Did;
-import com.forwardmeasure.jpa.tenancy.TenantId;
+import com.forwardmeasure.platform.identifiers.Did;
+import com.forwardmeasure.platform.identifiers.TenantId;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.net.URI;

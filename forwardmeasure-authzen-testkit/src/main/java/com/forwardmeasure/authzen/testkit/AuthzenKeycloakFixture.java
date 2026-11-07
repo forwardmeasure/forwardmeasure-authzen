@@ -388,7 +388,7 @@ public final class AuthzenKeycloakFixture implements AutoCloseable {
    * @return the new Organization's id
    */
   public String provisionOrganization(
-      String organizationAlias, com.forwardmeasure.jpa.tenancy.Did tenantDid) {
+      String organizationAlias, com.forwardmeasure.platform.identifiers.Did tenantDid) {
     return createOrganization(organizationAlias, tenantDid);
   }
 
@@ -400,7 +400,9 @@ public final class AuthzenKeycloakFixture implements AutoCloseable {
    * organizations/{orgId}/groups/...}), not a plain realm Group.
    */
   public String provisionTenant(
-      String organizationAlias, com.forwardmeasure.jpa.tenancy.Did tenantDid, String roleName) {
+      String organizationAlias,
+      com.forwardmeasure.platform.identifiers.Did tenantDid,
+      String roleName) {
     ensureClientRole(roleName);
     String organizationId = createOrganization(organizationAlias, tenantDid);
     String groupId = createOrganizationGroup(organizationId, roleName);
@@ -893,7 +895,8 @@ public final class AuthzenKeycloakFixture implements AutoCloseable {
     }
   }
 
-  private String createOrganization(String alias, com.forwardmeasure.jpa.tenancy.Did tenantDid) {
+  private String createOrganization(
+      String alias, com.forwardmeasure.platform.identifiers.Did tenantDid) {
     Response created =
         send(
             "POST",

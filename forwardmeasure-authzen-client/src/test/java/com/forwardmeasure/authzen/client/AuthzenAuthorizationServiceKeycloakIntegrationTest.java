@@ -90,8 +90,9 @@ class AuthzenAuthorizationServiceKeycloakIntegrationTest {
   static void startKeycloakAndProvisionRealAuthorization() {
     fixture = AuthzenKeycloakFixture.start();
     var tenantDid =
-        com.forwardmeasure.jpa.tenancy.Did.parse("did:fwmtest:tenant:" + UUID.randomUUID());
-    UUID tenantId = com.forwardmeasure.jpa.tenancy.TenantId.forDid(tenantDid).value();
+        com.forwardmeasure.platform.identifiers.Did.parse(
+            "did:fwmtest:tenant:" + UUID.randomUUID());
+    UUID tenantId = com.forwardmeasure.platform.identifiers.TenantId.forDid(tenantDid).value();
     String organizationId = fixture.provisionTenant("widget-org", tenantDid, ROLE);
     fixture.grantResourceAuthorization(
         organizationId,

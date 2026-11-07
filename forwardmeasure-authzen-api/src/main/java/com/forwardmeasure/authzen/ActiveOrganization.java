@@ -16,7 +16,7 @@
  */
 package com.forwardmeasure.authzen;
 
-import com.forwardmeasure.jpa.tenancy.TenantId;
+import com.forwardmeasure.platform.identifiers.TenantId;
 import java.util.Objects;
 import java.util.Set;
 
