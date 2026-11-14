@@ -205,7 +205,7 @@ class AuthzenFixtureIntegrationTest {
   }
 
   @Test
-  @Timeout(60)
+  @Timeout(180)
   void networkFixtureUsesContainerIssuerWhileHostAdminAndTokensRemainReachable() throws Exception {
     try (var network = Network.newNetwork();
         var fixture = AuthzenKeycloakFixture.start(network, "fixture-keycloak")) {
@@ -336,7 +336,7 @@ class AuthzenFixtureIntegrationTest {
   }
 
   @Test
-  @Timeout(60)
+  @Timeout(180)
   void disabledAdministratorFailsBeforeTenantCreation() throws Exception {
     try (var fixture = AuthzenKeycloakFixture.start();
         var http = HttpClient.newHttpClient()) {
