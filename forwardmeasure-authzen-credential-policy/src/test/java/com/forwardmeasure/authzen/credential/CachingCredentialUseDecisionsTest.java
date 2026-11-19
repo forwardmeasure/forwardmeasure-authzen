@@ -135,8 +135,7 @@ class CachingCredentialUseDecisionsTest {
     clock.advance(TTL.plusSeconds(1));
     source.unreachable = true;
 
-    var failure =
-        assertThrows(AuthorizationUnavailableException.class, () -> cache.decide(claim));
+    var failure = assertThrows(AuthorizationUnavailableException.class, () -> cache.decide(claim));
 
     assertEquals("PDP is unreachable", failure.getMessage());
   }
@@ -146,8 +145,7 @@ class CachingCredentialUseDecisionsTest {
     source.answersShort = true;
     var claim = Policies.claim(CLAIM_STEP);
 
-    var failure =
-        assertThrows(AuthorizationUnavailableException.class, () -> cache.decide(claim));
+    var failure = assertThrows(AuthorizationUnavailableException.class, () -> cache.decide(claim));
 
     assertEquals(
         "Credential-use decision source answered 0 decisions for 1 questions",

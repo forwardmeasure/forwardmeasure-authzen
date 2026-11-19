@@ -66,8 +66,7 @@ public final class CachingCredentialUseDecisions implements CredentialUseDecisio
     List<CredentialUseQuestion> missing = new ArrayList<>();
     for (CredentialUseQuestion question : asked) {
       Cached cached = cache.get(question);
-      if (cached != null && cached.expiresAt().isAfter(now))
-        known.put(question, cached.decision());
+      if (cached != null && cached.expiresAt().isAfter(now)) known.put(question, cached.decision());
       else if (!known.containsKey(question) && !missing.contains(question)) missing.add(question);
     }
     if (!missing.isEmpty()) {

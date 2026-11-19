@@ -104,8 +104,8 @@ public record CredentialUsePolicy(
   /**
    * One credential, one purpose, and the operations it may be used for.
    *
-   * @param credential the credential's reference name, as a workflow's {@code authentication}
-   *     names it
+   * @param credential the credential's reference name, as a workflow's {@code authentication} names
+   *     it
    */
   public record Rule(String credential, CredentialUse use, List<Operation> operations) {
     @JsonCreator
@@ -131,8 +131,8 @@ public record CredentialUsePolicy(
   /**
    * One operation of the workflow's own bundle.
    *
-   * @param document the contract's file name in the bundle, as in {@code
-   *     @BUNDLE_DID@/selfsame.openapi.yaml}
+   * @param document the contract's file name in the bundle, as in
+   *     {@code @BUNDLE_DID@/selfsame.openapi.yaml}
    * @param operationId the OpenAPI {@code operationId}, or {@code package.Service/Method} for a
    *     gRPC method
    */

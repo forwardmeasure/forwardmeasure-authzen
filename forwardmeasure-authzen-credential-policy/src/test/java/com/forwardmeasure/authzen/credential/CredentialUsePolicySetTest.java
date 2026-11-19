@@ -79,7 +79,9 @@ class CredentialUsePolicySetTest {
             IllegalArgumentException.class, () -> Policies.set("invalid/" + name + ".yaml"));
 
     assertTrue(
-        refused.getMessage().startsWith("Credential-use policy invalid/" + name + ".yaml is invalid"),
+        refused
+            .getMessage()
+            .startsWith("Credential-use policy invalid/" + name + ".yaml is invalid"),
         refused.getMessage());
   }
 

@@ -22,8 +22,8 @@ import java.util.regex.Pattern;
 
 /**
  * The AuthZEN resource of a credential-use question: the operation a step really calls, as its
- * pinned contract defines it. The publisher derives every field from the workflow and the
- * contract; nothing here is written by hand.
+ * pinned contract defines it. The publisher derives every field from the workflow and the contract;
+ * nothing here is written by hand.
  *
  * @param bundle the bundle namespace whose document defines the operation
  * @param document the contract's file name in that bundle

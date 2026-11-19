@@ -24,9 +24,9 @@ import org.slf4j.LoggerFactory;
 /**
  * The credential-use decision itself, over one {@link CredentialUsePolicySet}: a step may use a
  * credential for a purpose on an operation exactly when its workflow's policy has a rule naming
- * that credential, that purpose and that operation of the workflow's own bundle. Everything else
- * is denied with a reason naming what differed. The PDP serves this; the publisher's tests and
- * the "grants against real requests" test run it in process over the products' real policies.
+ * that credential, that purpose and that operation of the workflow's own bundle. Everything else is
+ * denied with a reason naming what differed. The PDP serves this; the publisher's tests and the
+ * "grants against real requests" test run it in process over the products' real policies.
  */
 public final class CredentialUseEvaluator implements CredentialUseDecisions {
   private static final Logger LOG = LoggerFactory.getLogger(CredentialUseEvaluator.class);

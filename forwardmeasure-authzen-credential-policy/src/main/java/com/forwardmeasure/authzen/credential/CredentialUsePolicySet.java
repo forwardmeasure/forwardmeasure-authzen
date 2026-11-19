@@ -49,8 +49,8 @@ public final class CredentialUsePolicySet {
   /**
    * One policy document as deployed.
    *
-   * @param workflowNamespace the namespace of the bundle the policy's workflow is published in;
-   *     the deployment supplies it, as it does for the bundle's own workflows
+   * @param workflowNamespace the namespace of the bundle the policy's workflow is published in; the
+   *     deployment supplies it, as it does for the bundle's own workflows
    * @param source where the document came from (a ConfigMap and key, or a file), for refusals
    * @param yaml the document
    */
@@ -77,8 +77,8 @@ public final class CredentialUsePolicySet {
   /**
    * Reads and validates every document.
    *
-   * @throws IllegalArgumentException naming the document that is invalid, or the two documents
-   *     that both govern one workflow
+   * @throws IllegalArgumentException naming the document that is invalid, or the two documents that
+   *     both govern one workflow
    */
   public static CredentialUsePolicySet read(List<Document> documents) {
     Map<String, CredentialUsePolicy> byWorkflow = new LinkedHashMap<>();
