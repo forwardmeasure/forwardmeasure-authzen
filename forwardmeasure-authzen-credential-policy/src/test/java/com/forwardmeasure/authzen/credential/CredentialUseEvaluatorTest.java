@@ -274,6 +274,43 @@ class CredentialUseEvaluatorTest {
         evaluator.evaluate(sandbox(claim, read)));
   }
 
+  /**
+   * A step may hold several grants, each naming one credential, use and operation, and may use
+   * nothing else: its second operation is permitted, and an operation it does not list is refused
+   * even though another step of the same workflow holds it.
+   */
+  @Test
+  void aStepUsesEachOfItsGrantsAndNothingAnotherStepHolds() {
+    var multi =
+        new CredentialUseEvaluator(Policies.set("multi-grant-step.yaml", "document-reading.yaml"));
+    var extract = Policies.step(Policies.NAMESPACE + "-multi-grant", "extract");
+    java.util.function.Function<DestinationOperation, CredentialUseDecision> ask =
+        operation ->
+            multi.evaluate(
+                new CredentialUseQuestion(
+                    Policies.TENANT,
+                    extract,
+                    "reading-llm-api-key",
+                    CredentialUse.AUTHENTICATION,
+                    operation));
+
+    assertTrue(
+        ask.apply(model("openai-chat-completions.openapi.yaml", "createChatCompletion", "POST"))
+            .permitted());
+    assertTrue(
+        ask.apply(model("anthropic-messages.openapi.yaml", "createMessage", "POST")).permitted());
+    assertEquals(
+        CredentialUseDecision.deny(
+            multi.policyVersion(),
+            "The policy of "
+                + Policies.NAMESPACE
+                + "-multi-grant does not let step extract use reading-llm-api-key for"
+                + " AUTHENTICATION on "
+                + Policies.PLATFORM
+                + "/openai-responses.openapi.yaml#createResponse"),
+        ask.apply(model("openai-responses.openapi.yaml", "createResponse", "POST")));
+  }
+
   private static CredentialUseQuestion sandbox(
       CredentialUseQuestion question, SandboxPolicy.Scope... scopes) {
     return new CredentialUseQuestion(
