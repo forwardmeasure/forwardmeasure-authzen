@@ -19,27 +19,14 @@ package com.forwardmeasure.authzen.credential.policies;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.forwardmeasure.authzen.credential.CredentialUsePolicySet;
-import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** The products' policies load whole under the platform's own bundle aliases. */
 class ProductCredentialPoliciesTest {
-  /** The platform's workflow namespaces (forwardmeasure-platform shared/common.yaml.gotmpl). */
-  static final Map<String, String> BUNDLES =
-      Map.of(
-          "entity-intelligence", "entity-intelligence",
-          "indexical", "indexical",
-          "selfsame", "selfsame",
-          "nexograph", "nexograph",
-          "agent-ensemble", "agent-ensemble",
-          "decision-engine", "decision-engine",
-          "platform", "platform");
-
   @Test
   void everyProductWorkflowHasItsPolicy() {
-    var set = CredentialUsePolicySet.readClasspath(getClass().getClassLoader(), BUNDLES);
+    var set = ProductCredentialPolicies.load();
 
     assertEquals(
         Set.of(

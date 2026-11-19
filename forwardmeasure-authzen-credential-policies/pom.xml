@@ -39,7 +39,6 @@
         <dependency>
             <groupId>com.forwardmeasure.authzen</groupId>
             <artifactId>forwardmeasure-authzen-credential-policy</artifactId>
-            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>
