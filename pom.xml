@@ -70,6 +70,7 @@
   <modules>
     <module>forwardmeasure-authzen-api</module>
     <module>forwardmeasure-authzen-client</module>
+    <module>forwardmeasure-authzen-credential-policy</module>
     <module>forwardmeasure-authzen-testkit</module>
   </modules>
 
@@ -117,6 +118,11 @@
       <dependency>
         <groupId>com.forwardmeasure.authzen</groupId>
         <artifactId>forwardmeasure-authzen-client</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.forwardmeasure.authzen</groupId>
+        <artifactId>forwardmeasure-authzen-credential-policy</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
