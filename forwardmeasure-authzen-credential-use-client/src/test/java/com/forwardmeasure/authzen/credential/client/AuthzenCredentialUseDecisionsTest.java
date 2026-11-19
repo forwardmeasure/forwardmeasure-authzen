@@ -176,8 +176,7 @@ class AuthzenCredentialUseDecisionsTest {
   @Test
   void refusesAnEvaluationWhoseIdsDisagreeWithItsProperties() {
     var evaluation =
-        CredentialUseWireMapper.INSTANCE.toEvaluation(
-            question("claimResolutionRunCandidate", "selfsame-service"));
+        CredentialUseWire.evaluation(question("claimResolutionRunCandidate", "selfsame-service"));
     evaluation.getSubject().setId(UUID.randomUUID() + "#other");
 
     var refused =

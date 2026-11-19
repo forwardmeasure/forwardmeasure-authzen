@@ -7,57 +7,60 @@
 # BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License
 # for the specific language governing permissions and limitations under the License.
 #
-# Resolution application reads Selfsame's decisions, applies them in Entity Intelligence, and reports each application back.
+# Generated from the compiled workflow by its product's credential-use policy generator (the
+# regenerate command below): never edit it by hand. Regenerate, review the diff and commit it;
+# the commit is the approval.
 api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
 bundle: entity-intelligence
 workflow: resolution-application
+regenerate: 'mvn -pl forwardmeasure-entity-intelligence-workflows test -Dtest=CredentialGrantsAgainstRealRequestsTest -Dcredential-policies.write=$PWD/../forwardmeasure-authzen/forwardmeasure-authzen-credential-policies/src/main/resources/META-INF/credential-policies'
 rules:
-- credential: selfsame-result-reader-token
+- steps: [decisions/apply]
+  credential: entity-intelligence-resolution-token
   use: AUTHENTICATION
-  operations:
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: getResolutionRun
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: getResolutionDecision
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: getResolutionRunResult
-- credential: selfsame-submitter-token
+  operation: {bundle: entity-intelligence, document: entity-intelligence-resolution-api.yaml, operation_id: applyControlledResolutionDecision}
+- steps: [decisions/candidate]
+  credential: entity-intelligence-resolution-token
   use: AUTHENTICATION
-  operations:
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: submitResolutionRun
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: recordResolutionApplication
-- credential: entity-intelligence-resolution-token
+  operation: {bundle: entity-intelligence, document: entity-intelligence-resolution-api.yaml, operation_id: getInvestigationCandidate}
+- steps: [decisions/comparison]
+  credential: entity-intelligence-resolution-token
   use: AUTHENTICATION
-  operations:
-  - bundle: entity-intelligence
-    document: entity-intelligence-resolution-api.yaml
-    operation_id: getResolutionDecision
-  - bundle: entity-intelligence
-    document: entity-intelligence-resolution-api.yaml
-    operation_id: getResolutionComparison
-  - bundle: entity-intelligence
-    document: entity-intelligence-resolution-api.yaml
-    operation_id: getInvestigationCandidate
-  - bundle: entity-intelligence
-    document: entity-intelligence-resolution-api.yaml
-    operation_id: applyControlledResolutionDecision
-  - bundle: entity-intelligence
-    document: entity-intelligence-resolution-api.yaml
-    operation_id: refreshResolutionAttempt
-  - bundle: entity-intelligence
-    document: entity-intelligence-resolution-api.yaml
-    operation_id: recoverResolutionAttempt
-- credential: entity-intelligence-resolution-token
+  operation: {bundle: entity-intelligence, document: entity-intelligence-resolution-api.yaml, operation_id: getResolutionComparison}
+- steps: [decisions/priorReceipt, decisions/reconcileStale]
+  credential: entity-intelligence-resolution-token
+  use: AUTHENTICATION
+  operation: {bundle: entity-intelligence, document: entity-intelligence-resolution-api.yaml, operation_id: getResolutionDecision}
+- steps: [decisions/priorReceipt, decisions/reconcileStale]
+  credential: entity-intelligence-resolution-token
   use: RECORDED_OUTCOME_READ
-  operations:
-  - bundle: entity-intelligence
-    document: entity-intelligence-resolution-api.yaml
-    operation_id: getResolutionDecision
+  operation: {bundle: entity-intelligence, document: entity-intelligence-resolution-api.yaml, operation_id: getResolutionDecision}
+- steps: [decisions/recover]
+  credential: entity-intelligence-resolution-token
+  use: AUTHENTICATION
+  operation: {bundle: entity-intelligence, document: entity-intelligence-resolution-api.yaml, operation_id: recoverResolutionAttempt}
+- steps: [decisions/refresh]
+  credential: entity-intelligence-resolution-token
+  use: AUTHENTICATION
+  operation: {bundle: entity-intelligence, document: entity-intelligence-resolution-api.yaml, operation_id: refreshResolutionAttempt}
+- steps: [decisions/proposal]
+  credential: selfsame-result-reader-token
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: getResolutionDecision}
+- steps: [decisions/replacementStatus, run]
+  credential: selfsame-result-reader-token
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: getResolutionRun}
+- steps: [decisions/replacementResults]
+  credential: selfsame-result-reader-token
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: getResolutionRunResult}
+- steps: [decisions/recordApplication]
+  credential: selfsame-submitter-token
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: recordResolutionApplication}
+- steps: [decisions/startReplacement]
+  credential: selfsame-submitter-token
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: submitResolutionRun}

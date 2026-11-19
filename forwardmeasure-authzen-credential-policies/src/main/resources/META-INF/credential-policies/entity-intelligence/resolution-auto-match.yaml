@@ -7,24 +7,24 @@
 # BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License
 # for the specific language governing permissions and limitations under the License.
 #
-# Automatic matching submits a Selfsame run and reads its result.
+# Generated from the compiled workflow by its product's credential-use policy generator (the
+# regenerate command below): never edit it by hand. Regenerate, review the diff and commit it;
+# the commit is the approval.
 api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
 bundle: entity-intelligence
 workflow: resolution-auto-match
+regenerate: 'mvn -pl forwardmeasure-entity-intelligence-workflows test -Dtest=CredentialGrantsAgainstRealRequestsTest -Dcredential-policies.write=$PWD/../forwardmeasure-authzen/forwardmeasure-authzen-credential-policies/src/main/resources/META-INF/credential-policies'
 rules:
-- credential: selfsame-submitter-token
+- steps: [status]
+  credential: selfsame-result-reader-token
   use: AUTHENTICATION
-  operations:
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: submitResolutionRun
-- credential: selfsame-result-reader-token
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: getResolutionRun}
+- steps: [page]
+  credential: selfsame-result-reader-token
   use: AUTHENTICATION
-  operations:
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: getResolutionRun
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: getResolutionRunResult
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: getResolutionRunResult}
+- steps: [followUp, submit]
+  credential: selfsame-submitter-token
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: submitResolutionRun}

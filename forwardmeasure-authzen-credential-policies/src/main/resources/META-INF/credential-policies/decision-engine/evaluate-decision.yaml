@@ -7,15 +7,16 @@
 # BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License
 # for the specific language governing permissions and limitations under the License.
 #
-# Decision evaluation calls the decision engine's gRPC Evaluate method.
+# Generated from the compiled workflow by its product's credential-use policy generator (the
+# regenerate command below): never edit it by hand. Regenerate, review the diff and commit it;
+# the commit is the approval.
 api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
 bundle: decision-engine
 workflow: evaluate-decision
+regenerate: 'mvn -pl decision-engine-api-language-bindings/java/contract-schemas test -Dtest=WorkflowContractCompletenessTest -Dcredential-policies.write=$PWD/../forwardmeasure-authzen/forwardmeasure-authzen-credential-policies/src/main/resources/META-INF/credential-policies'
 rules:
-- credential: decision-engine-token
+- steps: [evaluate]
+  credential: decision-engine-token
   use: AUTHENTICATION
-  operations:
-  - bundle: decision-engine
-    document: evaluation.proto
-    operation_id: forwardmeasure.decisionengine.v1.EvaluationService/Evaluate
+  operation: {bundle: decision-engine, document: evaluation.proto, operation_id: forwardmeasure.decisionengine.v1.EvaluationService/Evaluate}

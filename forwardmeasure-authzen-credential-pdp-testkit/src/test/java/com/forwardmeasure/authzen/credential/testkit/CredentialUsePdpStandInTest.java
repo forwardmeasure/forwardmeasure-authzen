@@ -42,13 +42,26 @@ class CredentialUsePdpStandInTest {
       kind: CredentialUsePolicy
       bundle: records
       workflow: protected
+      regenerate: 'written by hand: a test fixture'
       rules:
-      - credential: service
+      - steps: [request]
+        credential: service
         use: AUTHENTICATION
-        operations:
-        - bundle: records
-          document: service.openapi.yaml
-          operation_id: createRecord
+        operation: {bundle: records, document: service.openapi.yaml, operation_id: createRecord}
+      """;
+
+  private static final String REVOKED =
+      """
+      api_version: authzen.forwardmeasure.com/v1
+      kind: CredentialUsePolicy
+      bundle: records
+      workflow: protected
+      regenerate: 'written by hand: a test fixture'
+      rules:
+      - steps: [other]
+        credential: service
+        use: AUTHENTICATION
+        operation: {bundle: records, document: service.openapi.yaml, operation_id: createRecord}
       """;
 
   @Test
@@ -70,6 +83,41 @@ class CredentialUsePdpStandInTest {
     }
   }
 
+  @Test
+  void servesTheApprovedRulesAndAVersionThatChangesWithThem() {
+    try (var pdp =
+        new CredentialUsePdpStandIn(
+            List.of(new CredentialUsePolicySet.Document("protected.yaml", POLICY)),
+            Map.of("records", "records"))) {
+      var client = new ApiClient();
+      client.setBasePath(pdp.url().toString());
+      client.setBearerToken("any");
+      var policies =
+          new com.forwardmeasure.authzen.credential.client.AuthzenCredentialUsePolicies(
+              new com.forwardmeasure.authzen.credential.client.api.CredentialUsePolicyApi(client));
+
+      var approved = policies.approved("records-protected").orElseThrow();
+      assertEquals("written by hand: a test fixture", approved.regenerate());
+      assertEquals(
+          List.of(
+              new com.forwardmeasure.authzen.credential.CredentialUsePolicies.ApprovedRule(
+                  "request",
+                  "service",
+                  CredentialUse.AUTHENTICATION,
+                  "records",
+                  "service.openapi.yaml",
+                  "createRecord")),
+          approved.rules());
+      assertTrue(policies.approved("records-other").isEmpty());
+      String before = policies.version();
+      assertEquals(pdp.policyVersion(), before);
+
+      pdp.replacePolicies(List.of(new CredentialUsePolicySet.Document("protected.yaml", REVOKED)));
+
+      assertFalse(before.equals(policies.version()));
+    }
+  }
+
   private static CredentialUseQuestion question(String operationId) {
     return new CredentialUseQuestion(
         UUID.randomUUID(),
@@ -79,6 +127,7 @@ class CredentialUsePdpStandInTest {
             UUID.randomUUID(),
             UUID.randomUUID(),
             "a".repeat(64),
+            "request",
             "/do/0/request"),
         "service",
         CredentialUse.AUTHENTICATION,

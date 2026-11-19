@@ -7,48 +7,60 @@
 # BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License
 # for the specific language governing permissions and limitations under the License.
 #
-# Selfsame's own entity resolution: every call is an operation of Selfsame's published document.
+# Generated from the compiled workflow by its product's credential-use policy generator (the
+# regenerate command below): never edit it by hand. Regenerate, review the diff and commit it;
+# the commit is the approval.
 api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
 bundle: selfsame
 workflow: entity-resolution
+regenerate: 'mvn -pl selfsame/selfsame-workflow-verification test -Dtest=SelfsameWorkflowTest -Dcredential-policies.write=$PWD/../forwardmeasure-authzen/forwardmeasure-authzen-credential-policies/src/main/resources/META-INF/credential-policies'
 rules:
-- credential: selfsame-service
+- steps: [reviewCandidates/review/claim, scoreCandidates/score/claim]
+  credential: selfsame-service
   use: AUTHENTICATION
-  operations:
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: listResolutionRunCandidates
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: claimResolutionRunCandidate
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: prepareResolutionRunComparison
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: scoreResolutionComparison
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: getResolutionReviewContext
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: findResolutionReviewPredecessor
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: completeResolutionReview
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: holdResolutionRunCandidateReview
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: holdResolutionRunCandidateApplication
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: renewResolutionRunCandidate
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: refreshResolutionRunCandidate
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: recoverResolutionRunCandidate
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: claimResolutionRunCandidate}
+- steps: [reviewCandidates/review/recordReview, scoreCandidates/score/recordReview]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: completeResolutionReview}
+- steps: [reviewCandidates/review/reviewStage, scoreCandidates/score/reviewStage]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: findResolutionReviewPredecessor}
+- steps: [reviewCandidates/review/reviewStage, scoreCandidates/score/reviewStage]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: getResolutionReviewContext}
+- steps: [reviewCandidates/review/resolveWithRenewal/resolve/holdApplication, scoreCandidates/score/resolveWithRenewal/resolve/holdApplication]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: holdResolutionRunCandidateApplication}
+- steps: [reviewCandidates/review/resolveWithRenewal/resolve/holdReview, scoreCandidates/score/resolveWithRenewal/resolve/holdReview]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: holdResolutionRunCandidateReview}
+- steps: [listCandidates]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: listResolutionRunCandidates}
+- steps: [reviewCandidates/review/resolveWithRenewal/resolve/prepare, scoreCandidates/score/resolveWithRenewal/resolve/prepare]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: prepareResolutionRunComparison}
+- steps: [reviewCandidates/review/recoverAttempt, scoreCandidates/score/recoverAttempt]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: recoverResolutionRunCandidate}
+- steps: [reviewCandidates/review/parkAttempt, reviewCandidates/review/refreshAttempt, reviewCandidates/review/resolveWithRenewal/resolve/releaseForMembers, scoreCandidates/score/parkAttempt, scoreCandidates/score/refreshAttempt, scoreCandidates/score/resolveWithRenewal/resolve/releaseForMembers]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: refreshResolutionRunCandidate}
+- steps: [reviewCandidates/review/resolveWithRenewal/renewal/renew, scoreCandidates/score/resolveWithRenewal/renewal/renew]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: renewResolutionRunCandidate}
+- steps: [reviewCandidates/review/resolveWithRenewal/resolve/score, scoreCandidates/score/resolveWithRenewal/resolve/score]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: scoreResolutionComparison}

@@ -7,15 +7,16 @@
 # BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License
 # for the specific language governing permissions and limitations under the License.
 #
-# A reference population delta activates the revision it applied.
+# Generated from the compiled workflow by its product's credential-use policy generator (the
+# regenerate command below): never edit it by hand. Regenerate, review the diff and commit it;
+# the commit is the approval.
 api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
 bundle: entity-intelligence
 workflow: reference-population-delta-apply
+regenerate: 'mvn -pl forwardmeasure-entity-intelligence-workflows test -Dtest=CredentialGrantsAgainstRealRequestsTest -Dcredential-policies.write=$PWD/../forwardmeasure-authzen/forwardmeasure-authzen-credential-policies/src/main/resources/META-INF/credential-policies'
 rules:
-- credential: entity-intelligence-ingestion-token
+- steps: [finalizeRevision]
+  credential: entity-intelligence-ingestion-token
   use: AUTHENTICATION
-  operations:
-  - bundle: entity-intelligence
-    document: entity-intelligence-ingestion-api.yaml
-    operation_id: activateReferencePopulationRevision
+  operation: {bundle: entity-intelligence, document: entity-intelligence-ingestion-api.yaml, operation_id: activateReferencePopulationRevision}

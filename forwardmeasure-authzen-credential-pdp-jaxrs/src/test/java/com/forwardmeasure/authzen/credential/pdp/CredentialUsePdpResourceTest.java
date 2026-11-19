@@ -30,7 +30,6 @@ import com.forwardmeasure.authzen.credential.api.model.CredentialUseDecision;
 import com.forwardmeasure.authzen.credential.api.model.CredentialUseDecisions;
 import com.forwardmeasure.authzen.credential.api.model.Problem;
 import com.forwardmeasure.authzen.credential.wire.CredentialUseWire;
-import com.forwardmeasure.authzen.credential.wire.CredentialUseWireMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -73,6 +72,7 @@ class CredentialUsePdpResourceTest {
             UUID.fromString("6b0c6f0e-2a8e-4f4e-8f69-0d2e4b8f1a10"),
             UUID.fromString("0d6f0f3a-6a43-4c5b-9a2b-3f3b8f6c2f11"),
             "a".repeat(64),
+            "scoreCandidates/score/claim",
             "/do/2/scoreCandidates/do/0/score/function/0/resolveCandidate/do/2/claim/try/0/request"),
         credential,
         CredentialUse.AUTHENTICATION,
@@ -108,7 +108,8 @@ class CredentialUsePdpResourceTest {
             .get(1)
             .getContext()
             .getReason()
-            .contains("no rule for credential selfsame-admin"));
+            .contains(
+                "does not let step scoreCandidates/score/claim use credential selfsame-admin"));
     assertTrue(decisions.get(0).getContext().getPolicyVersion().matches("[0-9a-f]{64}"));
   }
 
@@ -117,7 +118,7 @@ class CredentialUsePdpResourceTest {
     var response =
         resource(Optional.of(EVALUATOR))
             .evaluateCredentialUse(
-                REQUEST, CredentialUseWireMapper.INSTANCE.toEvaluation(claim("selfsame-service")));
+                REQUEST, CredentialUseWire.evaluation(claim("selfsame-service")));
 
     assertEquals(200, response.getStatus());
     assertTrue(((CredentialUseDecision) response.getEntity()).getDecision());
@@ -152,7 +153,7 @@ class CredentialUsePdpResourceTest {
 
   @Test
   void refusesAQuestionWhoseIdsDisagreeWithItsPropertiesNamingWhy() {
-    var evaluation = CredentialUseWireMapper.INSTANCE.toEvaluation(claim("selfsame-service"));
+    var evaluation = CredentialUseWire.evaluation(claim("selfsame-service"));
     evaluation.getResource().setId("selfsame/selfsame.openapi.yaml#somethingElse");
 
     var response = resource(Optional.of(EVALUATOR)).evaluateCredentialUse(REQUEST, evaluation);
@@ -186,5 +187,41 @@ class CredentialUsePdpResourceTest {
             IllegalArgumentException.class,
             () -> CredentialUsePdp.evaluator(Map.of("selfsame", "selfsame")));
     assertTrue(refused.getMessage().contains("does not map to a workflow namespace"));
+  }
+
+  @Test
+  void servesTheApprovedRulesOfAWorkflowAndThePolicyVersion() {
+    var policies =
+        new CredentialUsePolicyResource(
+            CredentialUsePdp.evaluator(BUNDLES), () -> Optional.of(EVALUATOR));
+
+    var version = policies.getCredentialUsePolicyVersion(REQUEST);
+    assertEquals(200, version.getStatus());
+    assertEquals(REQUEST.toString(), version.getHeaderString("X-Request-ID"));
+    var approved = policies.getApprovedCredentialUsePolicy(REQUEST, "selfsame-entity-resolution");
+    assertEquals(200, approved.getStatus());
+    var body =
+        (com.forwardmeasure.authzen.credential.api.model.ApprovedCredentialUsePolicy)
+            approved.getEntity();
+    assertTrue(
+        body.getRules().stream()
+            .anyMatch(
+                rule ->
+                    rule.getStepName().equals("scoreCandidates/score/claim")
+                        && rule.getOperation()
+                            .getOperationId()
+                            .equals("claimResolutionRunCandidate")));
+    assertEquals(
+        ((com.forwardmeasure.authzen.credential.api.model.CredentialUsePolicyVersion)
+                version.getEntity())
+            .getPolicyVersion(),
+        body.getPolicyVersion());
+    assertEquals(
+        404, policies.getApprovedCredentialUsePolicy(REQUEST, "selfsame-other").getStatus());
+    assertEquals(
+        401,
+        new CredentialUsePolicyResource(CredentialUsePdp.evaluator(BUNDLES), Optional::empty)
+            .getCredentialUsePolicyVersion(REQUEST)
+            .getStatus());
   }
 }

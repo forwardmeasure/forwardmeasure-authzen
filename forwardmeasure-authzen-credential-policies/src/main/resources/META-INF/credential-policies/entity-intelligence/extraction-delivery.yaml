@@ -7,24 +7,24 @@
 # BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License
 # for the specific language governing permissions and limitations under the License.
 #
-# Extraction delivery reads Indexical's extraction and admits its structure as evidence.
+# Generated from the compiled workflow by its product's credential-use policy generator (the
+# regenerate command below): never edit it by hand. Regenerate, review the diff and commit it;
+# the commit is the approval.
 api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
 bundle: entity-intelligence
 workflow: extraction-delivery
+regenerate: 'mvn -pl forwardmeasure-entity-intelligence-workflows test -Dtest=CredentialGrantsAgainstRealRequestsTest -Dcredential-policies.write=$PWD/../forwardmeasure-authzen/forwardmeasure-authzen-credential-policies/src/main/resources/META-INF/credential-policies'
 rules:
-- credential: indexical-reader-token
+- steps: [deliver/admit]
+  credential: entity-intelligence-evidence-token
   use: AUTHENTICATION
-  operations:
-  - bundle: indexical
-    document: indexical.openapi.yaml
-    operation_id: getExtractionStatus
-  - bundle: indexical
-    document: indexical.openapi.yaml
-    operation_id: getExtractionResult
-- credential: entity-intelligence-evidence-token
+  operation: {bundle: entity-intelligence, document: entity-intelligence-resolution-api.yaml, operation_id: structureInformationExtraction}
+- steps: [result]
+  credential: indexical-reader-token
   use: AUTHENTICATION
-  operations:
-  - bundle: entity-intelligence
-    document: entity-intelligence-resolution-api.yaml
-    operation_id: structureInformationExtraction
+  operation: {bundle: indexical, document: indexical.openapi.yaml, operation_id: getExtractionResult}
+- steps: [status]
+  credential: indexical-reader-token
+  use: AUTHENTICATION
+  operation: {bundle: indexical, document: indexical.openapi.yaml, operation_id: getExtractionStatus}

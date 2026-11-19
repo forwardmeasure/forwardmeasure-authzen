@@ -7,15 +7,16 @@
 # BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License
 # for the specific language governing permissions and limitations under the License.
 #
-# The ensemble's graph rebuild trigger: it asks Nexograph to rebuild an investigation's graph.
+# Generated from the compiled workflow by its product's credential-use policy generator (the
+# regenerate command below): never edit it by hand. Regenerate, review the diff and commit it;
+# the commit is the approval.
 api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
 bundle: agent-ensemble
 workflow: graph-rebuild
+regenerate: 'mvn -pl nexograph/nexograph-workflow-verification test -Dtest=GraphRebuildWorkflowTest -Dcredential-policies.write=$PWD/../forwardmeasure-authzen/forwardmeasure-authzen-credential-policies/src/main/resources/META-INF/credential-policies'
 rules:
-- credential: nexograph-rebuild-token
+- steps: [request]
+  credential: nexograph-rebuild-token
   use: AUTHENTICATION
-  operations:
-  - bundle: nexograph
-    document: nexograph.openapi.yaml
-    operation_id: requestGraphRebuild
+  operation: {bundle: nexograph, document: nexograph.openapi.yaml, operation_id: requestGraphRebuild}
