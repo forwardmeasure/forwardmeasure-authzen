@@ -94,7 +94,7 @@ public class CredentialUsePdpResource implements AccessEvaluationApi {
   }
 
   /** A 401 or 403 when the caller may not ask; null when it may. */
-  private Response refusal(UUID requestId) {
+  Response refusal(UUID requestId) {
     var caller = callers.current();
     if (caller.isEmpty()) {
       LOG.warn("Credential-use question {} refused: the request is not authenticated", requestId);
@@ -115,7 +115,7 @@ public class CredentialUsePdpResource implements AccessEvaluationApi {
     return null;
   }
 
-  private static Response ok(UUID requestId, Object body) {
+  static Response ok(UUID requestId, Object body) {
     return Response.ok(body).header("X-Request-ID", requestId.toString()).build();
   }
 
@@ -128,8 +128,7 @@ public class CredentialUsePdpResource implements AccessEvaluationApi {
         malformed.getMessage() == null ? malformed.getClass().getName() : malformed.getMessage());
   }
 
-  private static Response problem(
-      UUID requestId, Response.Status status, String title, String detail) {
+  static Response problem(UUID requestId, Response.Status status, String title, String detail) {
     Problem problem =
         new Problem()
             .type(URI.create("about:blank"))

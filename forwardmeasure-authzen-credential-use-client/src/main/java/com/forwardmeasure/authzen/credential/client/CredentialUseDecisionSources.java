@@ -18,40 +18,46 @@ package com.forwardmeasure.authzen.credential.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.client.OAuthClientCredentialsTokenSupplier;
-import com.forwardmeasure.authzen.credential.CachingCredentialUseDecisions;
 import com.forwardmeasure.authzen.credential.CredentialUseDecisions;
+import com.forwardmeasure.authzen.credential.CredentialUsePolicies;
 import com.forwardmeasure.authzen.credential.client.api.AccessEvaluationApi;
+import com.forwardmeasure.authzen.credential.client.api.CredentialUsePolicyApi;
 import java.net.URI;
 import java.net.http.HttpClient;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.Objects;
 
 /**
- * The one way a caller (OpenWorkflow's definition management at publication, its operation adapters
- * at run time) gets credential-use decisions: from the credential-use PDP over AuthZEN, as its own
- * client-credentials identity, behind the fail-closed decision cache. Every argument is required
- * configuration: a missing one fails the caller's startup.
+ * The credential-use PDP as an enforcement point connects to it: its decisions and its approved
+ * rules, both asked as the caller's own client-credentials identity, both failing closed. A
+ * run-time enforcement point puts the decisions behind a {@link
+ * com.forwardmeasure.authzen.credential.CachingCredentialUseDecisions} over these policies'
+ * version.
  */
 public final class CredentialUseDecisionSources {
   private CredentialUseDecisionSources() {}
 
   /**
-   * @param pdpUrl the PDP's base URL (its AuthZEN paths are /access/v1/...)
+   * The PDP's decisions, cached, and its approved policies.
+   *
+   * @param decisions the PDP's decisions, uncached
+   * @param policies the PDP's approved rules and policy version, uncached
+   */
+  public record Remote(CredentialUseDecisions decisions, CredentialUsePolicies policies) {
+    public Remote {
+      Objects.requireNonNull(decisions, "decisions");
+      Objects.requireNonNull(policies, "policies");
+    }
+  }
+
+  /**
+   * @param pdpUrl the PDP's base URL (its paths are /access/v1/... and /credential-use/v1/...)
    * @param issuer the caller's OpenID Connect issuer (its token endpoint is
    *     /protocol/openid-connect/token)
    * @param requestTimeout how long one PDP or token request may take
-   * @param decisionTtl how long one decision is used without asking again
-   * @param maximumDecisions the most decisions the cache holds
    */
-  public static CredentialUseDecisions remote(
-      URI pdpUrl,
-      URI issuer,
-      String clientId,
-      String clientSecret,
-      Duration requestTimeout,
-      Duration decisionTtl,
-      int maximumDecisions) {
+  public static Remote remote(
+      URI pdpUrl, URI issuer, String clientId, String clientSecret, Duration requestTimeout) {
     Objects.requireNonNull(pdpUrl, "credential-use PDP URL");
     Objects.requireNonNull(issuer, "credential-use PDP token issuer");
     if (clientId == null || clientId.isBlank() || clientSecret == null || clientSecret.isBlank())
@@ -72,10 +78,8 @@ public final class CredentialUseDecisionSources {
     client.setConnectTimeout((int) requestTimeout.toMillis());
     client.setReadTimeout((int) requestTimeout.toMillis());
     client.setBearerToken(tokens::bearerToken);
-    return new CachingCredentialUseDecisions(
+    return new Remote(
         new AuthzenCredentialUseDecisions(new AccessEvaluationApi(client)),
-        decisionTtl,
-        maximumDecisions,
-        Clock.systemUTC());
+        new AuthzenCredentialUsePolicies(new CredentialUsePolicyApi(client)));
   }
 }

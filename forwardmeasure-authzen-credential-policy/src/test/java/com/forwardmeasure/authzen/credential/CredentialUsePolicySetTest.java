@@ -34,14 +34,25 @@ class CredentialUsePolicySetTest {
     assertEquals(java.util.Set.of(Policies.WORKFLOW), set.workflows());
     var policy = set.forWorkflow(Policies.WORKFLOW).orElseThrow();
     assertEquals("entity-resolution", policy.workflow());
-    assertEquals(2, policy.rules().size());
+    assertEquals(3, policy.rules().size());
+    assertEquals(List.of("candidates"), policy.rules().getFirst().steps());
     assertEquals(
-        List.of(
-            new CredentialUsePolicy.Operation(
-                "selfsame", "selfsame.openapi.yaml", "listResolutionRunCandidates"),
-            new CredentialUsePolicy.Operation(
-                "selfsame", "selfsame.openapi.yaml", "claimResolutionRunCandidate")),
-        policy.rules().getFirst().operations());
+        new CredentialUsePolicy.Operation(
+            "selfsame", "selfsame.openapi.yaml", "listResolutionRunCandidates"),
+        policy.rules().getFirst().operation());
+    // The approved view: one rule per step, every alias resolved.
+    var approved = set.approved(Policies.WORKFLOW).orElseThrow();
+    assertEquals("written by hand: a test fixture", approved.regenerate());
+    assertEquals(set.version(), approved.policyVersion());
+    assertEquals(
+        new CredentialUsePolicies.ApprovedRule(
+            "claim",
+            "selfsame-service",
+            CredentialUse.AUTHENTICATION,
+            Policies.NAMESPACE,
+            "selfsame.openapi.yaml",
+            "claimResolutionRunCandidate"),
+        approved.rules().get(1));
     assertTrue(set.forWorkflow("forwardmeasure-agent-ensemble-selfsame-other").isEmpty());
   }
 
@@ -70,7 +81,10 @@ class CredentialUsePolicySetTest {
         "duplicate-rule",
         "missing-operation-id",
         "unknown-use",
-        "path-as-document"
+        "path-as-document",
+        "positional-step",
+        "unsorted-steps",
+        "no-regenerate"
       })
   void refusesAnInvalidDocumentNamingIt(String name) {
     var refused =

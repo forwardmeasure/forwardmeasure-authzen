@@ -128,9 +128,10 @@ class AuthzenCredentialUseDecisionsTest {
     var answered = decisions().decide(List.of(permitted, denied));
 
     assertEquals(2, answered.size());
-    assertEquals(CredentialUseDecision.permit(), answered.get(0));
+    assertEquals(CredentialUseDecision.permit(evaluator.policyVersion()), answered.get(0));
     assertFalse(answered.get(1).permitted());
-    assertTrue(answered.get(1).reason().contains("has no rule for credential selfsame-admin"));
+    assertTrue(
+        answered.get(1).reason().contains("does not let step claim use credential selfsame-admin"));
     assertEquals("Bearer pdp-test-token", bearer);
   }
 
@@ -177,7 +178,7 @@ class AuthzenCredentialUseDecisionsTest {
     var evaluation =
         CredentialUseWireMapper.INSTANCE.toEvaluation(
             question("claimResolutionRunCandidate", "selfsame-service"));
-    evaluation.getSubject().setId(UUID.randomUUID() + "#/do/0/other");
+    evaluation.getSubject().setId(UUID.randomUUID() + "#other");
 
     var refused =
         assertThrows(IllegalArgumentException.class, () -> CredentialUseWire.question(evaluation));
@@ -194,7 +195,8 @@ class AuthzenCredentialUseDecisionsTest {
             UUID.fromString("6b0c6f0e-2a8e-4f4e-8f69-0d2e4b8f1a10"),
             UUID.fromString("0d6f0f3a-6a43-4c5b-9a2b-3f3b8f6c2f11"),
             "a".repeat(64),
-            "/do/2/score/function/0/" + operationId + "/try/0/request"),
+            "claim",
+            "/do/2/claim/function/0/" + operationId + "/try/0/request"),
         credential,
         CredentialUse.AUTHENTICATION,
         new DestinationOperation(

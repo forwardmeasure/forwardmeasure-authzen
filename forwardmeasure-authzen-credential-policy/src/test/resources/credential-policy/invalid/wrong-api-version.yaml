@@ -10,10 +10,9 @@ api_version: authzen.forwardmeasure.com/v0
 kind: CredentialUsePolicy
 bundle: selfsame
 workflow: entity-resolution
+regenerate: 'written by hand: a test fixture'
 rules:
-- credential: selfsame-service
+- steps: [candidates]
+  credential: selfsame-service
   use: AUTHENTICATION
-  operations:
-  - bundle: selfsame
-    document: selfsame.openapi.yaml
-    operation_id: listResolutionRunCandidates
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: listResolutionRunCandidates}

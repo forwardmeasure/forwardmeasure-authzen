@@ -26,7 +26,7 @@ quarkus:
     auth:
       permission:
         evaluations:
-          paths: /access/*
+          paths: /access/*,/credential-use/*
           policy: authenticated
   oidc:
     auth-server-url: ${CREDENTIAL_PDP_OIDC_ISSUER}

@@ -7,16 +7,21 @@
 # BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License
 # for the specific language governing permissions and limitations under the License.
 # The same rules as entity-resolution.yaml, in another order and layout.
-kind: CredentialUsePolicy
 api_version: authzen.forwardmeasure.com/v1
-workflow: entity-resolution
+kind: CredentialUsePolicy
 bundle: selfsame
+workflow: entity-resolution
+regenerate: 'written by hand: a test fixture'
 rules:
-- use: RECORDED_OUTCOME_READ
+- steps: [review]
   credential: selfsame-service
-  operations: [{bundle: selfsame, document: selfsame.openapi.yaml, operation_id: getResolutionReviewContext}]
-- credential: selfsame-service
+  use: RECORDED_OUTCOME_READ
+  operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: getResolutionReviewContext}
+- steps: [claim]
+  credential: selfsame-service
   use: AUTHENTICATION
-  operations:
-  - {bundle: selfsame, operation_id: claimResolutionRunCandidate, document: selfsame.openapi.yaml}
-  - {bundle: selfsame, operation_id: listResolutionRunCandidates, document: selfsame.openapi.yaml}
+  operation: {bundle: selfsame, operation_id: claimResolutionRunCandidate, document: selfsame.openapi.yaml}
+- steps: [candidates]
+  credential: selfsame-service
+  use: AUTHENTICATION
+  operation: {bundle: selfsame, operation_id: listResolutionRunCandidates, document: selfsame.openapi.yaml}

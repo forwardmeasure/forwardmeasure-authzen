@@ -16,9 +16,11 @@
  */
 package com.forwardmeasure.authzen.credential.pdp.spring;
 
+import com.forwardmeasure.authzen.credential.CredentialUseEvaluator;
 import com.forwardmeasure.authzen.credential.pdp.CredentialUseCallers;
 import com.forwardmeasure.authzen.credential.pdp.CredentialUsePdp;
 import com.forwardmeasure.authzen.credential.pdp.CredentialUsePdpResource;
+import com.forwardmeasure.authzen.credential.pdp.CredentialUsePolicyResource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jersey.autoconfigure.ResourceConfigCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -42,17 +44,28 @@ public class CredentialPdpSpringBinding {
   }
 
   @Bean
+  CredentialUseEvaluator credentialUseEvaluator(
+      @Value("${" + CredentialUsePdp.BUNDLES_PROPERTY + "}") String bundles) {
+    return CredentialUsePdp.evaluator(CredentialUsePdp.bundles(bundles));
+  }
+
+  @Bean
   CredentialUsePdpResource credentialUsePdpResource(
-      @Value("${" + CredentialUsePdp.BUNDLES_PROPERTY + "}") String bundles,
-      CredentialUseCallers callers) {
-    return new CredentialUsePdpResource(
-        CredentialUsePdp.evaluator(CredentialUsePdp.bundles(bundles)), callers);
+      CredentialUseEvaluator evaluator, CredentialUseCallers callers) {
+    return new CredentialUsePdpResource(evaluator, callers);
+  }
+
+  @Bean
+  CredentialUsePolicyResource credentialUsePolicyResource(
+      CredentialUseEvaluator evaluator, CredentialUseCallers callers) {
+    return new CredentialUsePolicyResource(evaluator, callers);
   }
 
   @Bean
   ResourceConfigCustomizer credentialPdpResourceConfigCustomizer(
-      CredentialUsePdpResource resource) {
-    return config -> config.register(resource).register(new JerseyObjectMapperResolver());
+      CredentialUsePdpResource resource, CredentialUsePolicyResource policies) {
+    return config ->
+        config.register(resource).register(policies).register(new JerseyObjectMapperResolver());
   }
 
   @Bean

@@ -43,7 +43,7 @@ import java.util.TreeMap;
  * any rule or alias changes (and only then). A set is built whole or not at all: one invalid
  * document, or an alias the deployment does not map, refuses the whole set, naming the document.
  */
-public final class CredentialUsePolicySet {
+public final class CredentialUsePolicySet implements CredentialUsePolicies {
   /** Where a classpath holds its policies' index: {@code policies:} lists each resource. */
   public static final String INDEX = "META-INF/credential-policies/index.yaml";
 
@@ -121,8 +121,7 @@ public final class CredentialUsePolicySet {
             "Credential-use policy " + document.source() + " is empty");
       requireAlias(aliases, policy.bundle(), document);
       for (CredentialUsePolicy.Rule rule : policy.rules())
-        for (CredentialUsePolicy.Operation operation : rule.operations())
-          requireAlias(aliases, operation.bundle(), document);
+        requireAlias(aliases, rule.operation().bundle(), document);
       String workflow = aliases.get(policy.bundle()) + "-" + policy.workflow();
       String previous = sources.putIfAbsent(workflow, document.source());
       if (previous != null)
@@ -165,6 +164,26 @@ public final class CredentialUsePolicySet {
     return Optional.ofNullable(byWorkflow.get(workflowName));
   }
 
+  @Override
+  public Optional<ApprovedPolicy> approved(String workflowName) {
+    return forWorkflow(workflowName)
+        .map(
+            policy -> {
+              List<ApprovedRule> rules = new ArrayList<>();
+              for (CredentialUsePolicy.Rule rule : policy.rules())
+                for (String step : rule.steps())
+                  rules.add(
+                      new ApprovedRule(
+                          step,
+                          rule.credential(),
+                          rule.use(),
+                          bundles.get(rule.operation().bundle()),
+                          rule.operation().document(),
+                          rule.operation().operationId()));
+              return new ApprovedPolicy(workflowName, version, policy.regenerate(), rules);
+            });
+  }
+
   /** The full names of the workflows that have a policy. */
   public Set<String> workflows() {
     return byWorkflow.keySet();
@@ -176,9 +195,10 @@ public final class CredentialUsePolicySet {
   }
 
   /**
-   * The SHA-256 of the canonical rules, with every alias resolved: one line per (workflow,
+   * The SHA-256 of the canonical rules, with every alias resolved: one line per (workflow, step,
    * credential, use, operation), sorted, so formatting, ordering and comments never change it.
    */
+  @Override
   public String version() {
     return version;
   }
@@ -211,16 +231,17 @@ public final class CredentialUsePolicySet {
         .forEach(
             (workflow, policy) -> {
               for (CredentialUsePolicy.Rule rule : policy.rules())
-                for (CredentialUsePolicy.Operation operation : rule.operations())
+                for (String step : rule.steps())
                   lines.add(
                       String.join(
                           "\t",
                           workflow,
+                          step,
                           rule.credential(),
                           rule.use().name(),
-                          bundles.get(operation.bundle()),
-                          operation.document(),
-                          operation.operationId()));
+                          bundles.get(rule.operation().bundle()),
+                          rule.operation().document(),
+                          rule.operation().operationId()));
             });
     lines.sort(null);
     try {

@@ -16,10 +16,9 @@
  */
 package com.forwardmeasure.authzen.credential.pdp.micronaut;
 
-import com.forwardmeasure.authzen.credential.pdp.CredentialUsePdp;
+import com.forwardmeasure.authzen.credential.CredentialUseEvaluator;
 import com.forwardmeasure.authzen.credential.pdp.CredentialUsePdpResource;
 import io.micronaut.context.annotation.Context;
-import io.micronaut.context.annotation.Value;
 
 /**
  * Micronaut compile-time discovery edge for the shared resource. {@code @Context}: built at
@@ -30,8 +29,7 @@ import io.micronaut.context.annotation.Value;
 @Context
 public class MicronautCredentialUsePdpResource extends CredentialUsePdpResource {
   public MicronautCredentialUsePdpResource(
-      @Value("${" + CredentialUsePdp.BUNDLES_PROPERTY + "}") String bundles,
-      MicronautCredentialUseCallers callers) {
-    super(CredentialUsePdp.evaluator(CredentialUsePdp.bundles(bundles)), callers);
+      CredentialUseEvaluator evaluator, MicronautCredentialUseCallers callers) {
+    super(evaluator, callers);
   }
 }

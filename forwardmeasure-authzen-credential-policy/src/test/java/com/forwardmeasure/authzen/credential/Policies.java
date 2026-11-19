@@ -53,14 +53,16 @@ final class Policies {
         BUNDLES);
   }
 
-  static WorkflowStep step(String workflowName, String taskPath) {
+  /** A step by its name, at a task path that names it (each name a do-list entry). */
+  static WorkflowStep step(String workflowName, String stepName) {
     return new WorkflowStep(
         NAMESPACE,
         workflowName,
         UUID.fromString("6b0c6f0e-2a8e-4f4e-8f69-0d2e4b8f1a10"),
         UUID.fromString("0d6f0f3a-6a43-4c5b-9a2b-3f3b8f6c2f11"),
         SHA,
-        taskPath);
+        stepName,
+        "/do/0/" + String.join("/do/0/", stepName.split("/")));
   }
 
   static DestinationOperation operation(
@@ -76,10 +78,10 @@ final class Policies {
         List.of());
   }
 
-  static CredentialUseQuestion claim(String taskPath) {
+  static CredentialUseQuestion claim(String stepName) {
     return new CredentialUseQuestion(
         TENANT,
-        step(WORKFLOW, taskPath),
+        step(WORKFLOW, stepName),
         "selfsame-service",
         CredentialUse.AUTHENTICATION,
         operation(

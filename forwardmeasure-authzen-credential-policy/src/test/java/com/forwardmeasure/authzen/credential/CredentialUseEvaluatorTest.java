@@ -20,25 +20,58 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class CredentialUseEvaluatorTest {
-  private static final String CLAIM_STEP =
-      "/do/2/scoreCandidates/do/0/score/function/0/resolveCandidate/do/2/claim/try/0/claimCandidate"
-          + "/function/0/claimResolutionRunCandidate/try/0/request";
+  /** The step entity-resolution.yaml lets claim: claimResolutionRunCandidate. */
+  private static final String CLAIM_STEP = "claim";
 
   private final CredentialUseEvaluator evaluator =
       new CredentialUseEvaluator(Policies.set("entity-resolution.yaml", "document-reading.yaml"));
 
+  private CredentialUseDecision permit() {
+    return CredentialUseDecision.permit(evaluator.policyVersion());
+  }
+
+  private CredentialUseDecision deny(String reason) {
+    return CredentialUseDecision.deny(evaluator.policyVersion(), reason);
+  }
+
+  private static CredentialUseQuestion with(
+      CredentialUseQuestion question,
+      String credential,
+      CredentialUse use,
+      DestinationOperation op) {
+    return new CredentialUseQuestion(
+        question.tenantId(), question.step(), credential, use, op, question.sandbox());
+  }
+
   @Test
-  void permitsTheDeclaredCredentialUseAndOperationAtAnyStepOfTheWorkflow() {
+  void permitsTheApprovedStepAndDeniesTheSameCallAtAnyOtherStep() {
     var claim = Policies.claim(CLAIM_STEP);
-    var claimAtAnotherStep =
-        Policies.claim("/do/9/inserted/do/0/claim/function/0/claimResolutionRunCandidate/try/0/r");
+    var claimAtAnotherStep = Policies.claim("inserted/claim");
 
     assertEquals(
-        List.of(CredentialUseDecision.permit(), CredentialUseDecision.permit()),
+        List.of(
+            permit(),
+            deny("The policy of " + Policies.WORKFLOW + " has no rule for step inserted/claim")),
         evaluator.decide(List.of(claim, claimAtAnotherStep)));
+  }
+
+  @Test
+  void aStepOfTheWorkflowWithRulesOnlyForOtherCallsIsDenied() {
+    // candidates may list, not claim: least privilege per step.
+    var claimFromCandidates = Policies.claim("candidates");
+
+    assertEquals(
+        deny(
+            "The policy of "
+                + Policies.WORKFLOW
+                + " does not let step candidates use selfsame-service for AUTHENTICATION on "
+                + Policies.NAMESPACE
+                + "/selfsame.openapi.yaml#claimResolutionRunCandidate"),
+        evaluator.evaluate(claimFromCandidates));
   }
 
   @Test
@@ -52,53 +85,47 @@ class CredentialUseEvaluatorTest {
             Policies.claim(CLAIM_STEP).operation());
 
     assertEquals(
-        CredentialUseDecision.deny(
-            "No credential-use policy governs workflow " + Policies.NAMESPACE + "-other"),
+        deny("No credential-use policy governs workflow " + Policies.NAMESPACE + "-other"),
         evaluator.evaluate(other));
   }
 
   @Test
   void deniesAnotherCredential() {
     var claim = Policies.claim(CLAIM_STEP);
-    var other =
-        new CredentialUseQuestion(
-            claim.tenantId(), claim.step(), "selfsame-admin", claim.use(), claim.operation());
 
     assertEquals(
-        CredentialUseDecision.deny(
-            "The policy of " + Policies.WORKFLOW + " has no rule for credential selfsame-admin"),
-        evaluator.evaluate(other));
+        deny(
+            "The policy of "
+                + Policies.WORKFLOW
+                + " does not let step claim use credential selfsame-admin"),
+        evaluator.evaluate(with(claim, "selfsame-admin", claim.use(), claim.operation())));
   }
 
   @Test
   void deniesAnotherUse() {
     var claim = Policies.claim(CLAIM_STEP);
     var read =
-        new CredentialUseQuestion(
-            claim.tenantId(),
-            claim.step(),
+        with(
+            claim,
             claim.credential(),
             CredentialUse.RECORDED_OUTCOME_READ,
             Policies.operation(
-                Policies.NAMESPACE, "listResolutionRunCandidates", "GET", "/runs/{run_id}"));
+                Policies.NAMESPACE, "claimResolutionRunCandidate", "GET", "/runs/{run_id}"));
 
     assertEquals(
-        CredentialUseDecision.deny(
+        deny(
             "The policy of "
                 + Policies.WORKFLOW
-                + " does not let selfsame-service be used for RECORDED_OUTCOME_READ on "
-                + Policies.NAMESPACE
-                + "/selfsame.openapi.yaml#listResolutionRunCandidates"),
+                + " does not let step claim use selfsame-service for RECORDED_OUTCOME_READ"),
         evaluator.evaluate(read));
   }
 
   @Test
-  void deniesAnUndeclaredOperation() {
+  void deniesAnUnapprovedOperation() {
     var claim = Policies.claim(CLAIM_STEP);
     var renew =
-        new CredentialUseQuestion(
-            claim.tenantId(),
-            claim.step(),
+        with(
+            claim,
             claim.credential(),
             claim.use(),
             Policies.operation(
@@ -108,10 +135,10 @@ class CredentialUseEvaluatorTest {
                 "/runs/{run_id}/candidates/{candidate_id}/renew"));
 
     assertEquals(
-        CredentialUseDecision.deny(
+        deny(
             "The policy of "
                 + Policies.WORKFLOW
-                + " does not let selfsame-service be used for AUTHENTICATION on "
+                + " does not let step claim use selfsame-service for AUTHENTICATION on "
                 + Policies.NAMESPACE
                 + "/selfsame.openapi.yaml#renewResolutionRunCandidate"),
         evaluator.evaluate(renew));
@@ -121,9 +148,8 @@ class CredentialUseEvaluatorTest {
   void deniesAnOperationOfAnotherBundle() {
     var claim = Policies.claim(CLAIM_STEP);
     var elsewhere =
-        new CredentialUseQuestion(
-            claim.tenantId(),
-            claim.step(),
+        with(
+            claim,
             claim.credential(),
             claim.use(),
             Policies.operation(
@@ -132,46 +158,23 @@ class CredentialUseEvaluatorTest {
                 "POST",
                 "/runs/{run_id}/candidates/{candidate_id}/claim"));
 
-    var decision = evaluator.evaluate(elsewhere);
-
     assertEquals(
         "The policy of "
             + Policies.WORKFLOW
-            + " does not let selfsame-service be used for AUTHENTICATION on"
+            + " does not let step claim use selfsame-service for AUTHENTICATION on"
             + " forwardmeasure-agent-ensemble-other/selfsame.openapi.yaml"
             + "#claimResolutionRunCandidate",
-        decision.reason());
+        evaluator.evaluate(elsewhere).reason());
   }
 
   @Test
   void permitsAnOperationOfAnotherBundleItsPolicyNames() {
-    var step =
-        Policies.step(
-            Policies.NAMESPACE + "-document-reading",
-            "/do/2/extract/try/0/askModel/try/0/callOpenAiCompatible");
-    var model =
-        new DestinationOperation(
-            OperationKind.OPENAPI_OPERATION,
-            Policies.PLATFORM,
-            "openai-chat-completions.openapi.yaml",
-            Policies.CONTRACT_SHA,
-            "createChatCompletion",
-            "POST",
-            "/chat/completions",
-            List.of());
-    var anthropic =
-        new DestinationOperation(
-            OperationKind.OPENAPI_OPERATION,
-            Policies.PLATFORM,
-            "anthropic-messages.openapi.yaml",
-            Policies.CONTRACT_SHA,
-            "createMessage",
-            "POST",
-            "/messages",
-            List.of());
+    var step = Policies.step(Policies.NAMESPACE + "-document-reading", "read");
+    var model = model("openai-chat-completions.openapi.yaml", "createChatCompletion", "POST");
+    var anthropic = model("anthropic-messages.openapi.yaml", "createMessage", "POST");
 
     assertEquals(
-        CredentialUseDecision.permit(),
+        permit(),
         evaluator.evaluate(
             new CredentialUseQuestion(
                 Policies.TENANT,
@@ -194,31 +197,103 @@ class CredentialUseEvaluatorTest {
 
   @Test
   void deniesReadingARecordedOutcomeWithAnythingButGet() {
-    var claim = Policies.claim(CLAIM_STEP);
-    var postRead =
+    var review =
         new CredentialUseQuestion(
-            claim.tenantId(),
-            claim.step(),
-            claim.credential(),
-            CredentialUse.RECORDED_OUTCOME_READ,
-            Policies.operation(
-                Policies.NAMESPACE,
-                "getResolutionReviewContext",
-                "POST",
-                "/runs/{run_id}/decisions/{decision_id}/review"));
-    var getRead =
-        new CredentialUseQuestion(
-            claim.tenantId(),
-            claim.step(),
-            claim.credential(),
+            Policies.TENANT,
+            Policies.step(Policies.WORKFLOW, "review"),
+            "selfsame-service",
             CredentialUse.RECORDED_OUTCOME_READ,
             Policies.operation(
                 Policies.NAMESPACE,
                 "getResolutionReviewContext",
                 "GET",
                 "/runs/{run_id}/decisions/{decision_id}/review"));
+    var postRead =
+        with(
+            review,
+            review.credential(),
+            review.use(),
+            Policies.operation(
+                Policies.NAMESPACE,
+                "getResolutionReviewContext",
+                "POST",
+                "/runs/{run_id}/decisions/{decision_id}/review"));
 
     assertTrue(evaluator.evaluate(postRead).reason().startsWith("Reading a recorded outcome"));
-    assertTrue(evaluator.evaluate(getRead).permitted());
+    assertTrue(evaluator.evaluate(review).permitted());
+  }
+
+  @Test
+  void aSandboxStepIsDecidedByTheTenantsSandboxPolicyNotTheApprovedRules() {
+    var claim = Policies.claim("anything/the/draft/names");
+    var write =
+        sandbox(
+            claim,
+            new SandboxPolicy.Scope("selfsame-service", SandboxPolicy.Access.WRITE, List.of()));
+    var none = sandbox(claim);
+
+    assertEquals(permit(), evaluator.evaluate(write));
+    assertEquals(
+        deny(
+            "The tenant's sandbox policy has no credential scope for selfsame-service, so a"
+                + " sandbox run never uses it"),
+        evaluator.evaluate(none));
+  }
+
+  @Test
+  void aSandboxReadScopeAllowsGetAndTheReadOperationsItNamesOnly() {
+    var read =
+        new SandboxPolicy.Scope(
+            "selfsame-service",
+            SandboxPolicy.Access.READ,
+            List.of(new SandboxPolicy.ReadOperation("POST", "/selfsame/runs/*/search")));
+    var claim = Policies.claim(CLAIM_STEP);
+    var list =
+        with(
+            claim,
+            claim.credential(),
+            claim.use(),
+            Policies.operation(
+                Policies.NAMESPACE, "listResolutionRunCandidates", "GET", "/runs/{run_id}"));
+    var search =
+        with(
+            claim,
+            claim.credential(),
+            claim.use(),
+            Policies.operation(Policies.NAMESPACE, "searchRun", "POST", "/runs/{run_id}/search"));
+
+    assertEquals(permit(), evaluator.evaluate(sandbox(list, read)));
+    assertEquals(permit(), evaluator.evaluate(sandbox(search, read)));
+    assertEquals(
+        deny(
+            "The tenant's sandbox scope for selfsame-service only reads, and POST"
+                + " /runs/{run_id}/candidates/{candidate_id}/claim ("
+                + Policies.NAMESPACE
+                + "/selfsame.openapi.yaml#claimResolutionRunCandidate) is not one of its read"
+                + " operations"),
+        evaluator.evaluate(sandbox(claim, read)));
+  }
+
+  private static CredentialUseQuestion sandbox(
+      CredentialUseQuestion question, SandboxPolicy.Scope... scopes) {
+    return new CredentialUseQuestion(
+        question.tenantId(),
+        question.step(),
+        question.credential(),
+        question.use(),
+        question.operation(),
+        Optional.of(new SandboxPolicy(List.of(scopes))));
+  }
+
+  private static DestinationOperation model(String document, String operationId, String method) {
+    return new DestinationOperation(
+        OperationKind.OPENAPI_OPERATION,
+        Policies.PLATFORM,
+        document,
+        Policies.CONTRACT_SHA,
+        operationId,
+        method,
+        "/chat/completions",
+        List.of());
   }
 }

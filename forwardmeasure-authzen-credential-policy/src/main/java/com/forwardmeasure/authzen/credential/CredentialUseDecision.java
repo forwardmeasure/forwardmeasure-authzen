@@ -20,21 +20,24 @@ package com.forwardmeasure.authzen.credential;
  * An AuthZEN decision on one credential-use question.
  *
  * @param reason why it was denied, naming what differed; empty when permitted
+ * @param policyVersion the version of the policies it was made under
  */
-public record CredentialUseDecision(boolean permitted, String reason) {
+public record CredentialUseDecision(boolean permitted, String reason, String policyVersion) {
   public CredentialUseDecision {
     if (reason == null) throw new IllegalArgumentException("reason must not be null");
+    if (policyVersion == null || policyVersion.isBlank())
+      throw new IllegalArgumentException("A decision names the policy version it was made under");
     if (!permitted && reason.isBlank())
       throw new IllegalArgumentException("A denial must say what differed");
     if (permitted && !reason.isEmpty())
       throw new IllegalArgumentException("A permit carries no reason");
   }
 
-  public static CredentialUseDecision permit() {
-    return new CredentialUseDecision(true, "");
+  public static CredentialUseDecision permit(String policyVersion) {
+    return new CredentialUseDecision(true, "", policyVersion);
   }
 
-  public static CredentialUseDecision deny(String reason) {
-    return new CredentialUseDecision(false, reason);
+  public static CredentialUseDecision deny(String policyVersion, String reason) {
+    return new CredentialUseDecision(false, reason, policyVersion);
   }
 }

@@ -25,7 +25,9 @@ import java.util.regex.Pattern;
  *
  * @param workflowNamespace the bundle's workflow namespace (the DID's bundle name)
  * @param workflowName the workflow's full name: the namespace, a hyphen, and its short name
- * @param taskPath the step's compiled task path, as the plan compiler names it
+ * @param stepName the step's name (task names on its path joined with /, never an index): what
+ *     policies grant by
+ * @param taskPath the step's compiled task path, as the plan compiler names it, for audit
  */
 public record WorkflowStep(
     String workflowNamespace,
@@ -33,6 +35,7 @@ public record WorkflowStep(
     UUID workflowId,
     UUID revisionId,
     String definitionSha256,
+    String stepName,
     String taskPath) {
   private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
 
@@ -46,6 +49,8 @@ public record WorkflowStep(
     Objects.requireNonNull(revisionId, "revisionId");
     if (definitionSha256 == null || !SHA256.matcher(definitionSha256).matches())
       throw new IllegalArgumentException("Exact definition digest required");
+    if (stepName == null || !CredentialUsePolicy.STEP_NAME.matcher(stepName).matches())
+      throw new IllegalArgumentException("Step name required (never an index), not " + stepName);
     if (taskPath == null || !taskPath.startsWith("/") || taskPath.length() < 2)
       throw new IllegalArgumentException("Exact compiled task path required, not " + taskPath);
   }
@@ -55,8 +60,8 @@ public record WorkflowStep(
     return workflowName.substring(workflowNamespace.length() + 1);
   }
 
-  /** The AuthZEN subject id: the revision and the step. */
+  /** The AuthZEN subject id: the revision and the step, by name. */
   public String subjectId() {
-    return revisionId + "#" + taskPath;
+    return revisionId + "#" + stepName;
   }
 }

@@ -56,4 +56,14 @@ import io.micronaut.serde.annotation.SerdeImport;
 @SerdeImport(CredentialUseDecisionContext.class)
 @SerdeImport(CredentialUseDecisions.class)
 @SerdeImport(Problem.class)
+@SerdeImport(
+    com.forwardmeasure.authzen.credential.api.model.CredentialUseContext.GovernedByEnum.class)
+@SerdeImport(com.forwardmeasure.authzen.credential.api.model.SandboxCredentialScope.class)
+@SerdeImport(
+    com.forwardmeasure.authzen.credential.api.model.SandboxCredentialScope.AccessEnum.class)
+@SerdeImport(com.forwardmeasure.authzen.credential.api.model.SandboxReadOperation.class)
+@SerdeImport(com.forwardmeasure.authzen.credential.api.model.CredentialUsePolicyVersion.class)
+@SerdeImport(com.forwardmeasure.authzen.credential.api.model.ApprovedCredentialUsePolicy.class)
+@SerdeImport(com.forwardmeasure.authzen.credential.api.model.ApprovedCredentialUseRule.class)
+@SerdeImport(com.forwardmeasure.authzen.credential.api.model.ApprovedOperation.class)
 interface CredentialPdpModelSerde {}

@@ -24,37 +24,44 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * One product workflow's credential-use policy: which credentials the workflow may use, for what,
- * and against which operations of which bundle's contracts. It names no task path (the step is the
- * AuthZEN subject, and the publisher finds the steps that call each operation) and no raw HTTP
- * (method, path and query come from the pinned contract). Bundles are named by the same aliases a
- * workflow's {@code @BUNDLE_DID:<alias>@} references use; the PDP's deployment maps each alias to
- * its workflow namespace.
+ * One product workflow's approved credential-use policy: which of its steps may use which
+ * credential, for what, against which operation of which bundle's contract. Steps are named by
+ * {@code StepName} (the names of the do-list and fork-branch tasks on their path, never an index),
+ * operations by their contract (method, path and query come from the pinned contract, never from
+ * here). The file is generated from the compiled workflow by its product's generator, named in
+ * {@code regenerate}; committing the generated file is the approval. Bundles are named by the
+ * aliases a workflow's {@code @BUNDLE_DID:<alias>@} references use; the PDP's deployment maps each
+ * alias to its workflow namespace.
  *
  * <pre>
  * api_version: authzen.forwardmeasure.com/v1
  * kind: CredentialUsePolicy
- * bundle: selfsame
- * workflow: entity-resolution
+ * bundle: entity-intelligence
+ * workflow: resolution-auto-match
+ * regenerate: mvn -pl forwardmeasure-entity-intelligence-workflows test ...
  * rules:
- * - credential: selfsame-service
+ * - steps: [followUp, submit]
+ *   credential: selfsame-submitter-token
  *   use: AUTHENTICATION
- *   operations:
- *   - bundle: selfsame
- *     document: selfsame.openapi.yaml
- *     operation_id: listResolutionRunCandidates
+ *   operation: {bundle: selfsame, document: selfsame.openapi.yaml, operation_id: submitResolutionRun}
  * </pre>
- *
- * @param bundle the alias of the bundle the workflow is published from
- * @param workflow the workflow's short name; its full name is the bundle's workflow namespace, a
- *     hyphen, and this name
  */
 public record CredentialUsePolicy(
-    String apiVersion, String kind, String bundle, String workflow, List<Rule> rules) {
+    String apiVersion,
+    String kind,
+    String bundle,
+    String workflow,
+    String regenerate,
+    List<Rule> rules) {
   public static final String API_VERSION = "authzen.forwardmeasure.com/v1";
   public static final String KIND = "CredentialUsePolicy";
-
   static final Pattern NAME = Pattern.compile("[a-z][a-z0-9]*(?:-[a-z0-9]+)*");
+
+  /** A step name: task names joined with {@code /}; no segment is a bare index. */
+  public static final Pattern STEP_NAME =
+      Pattern.compile(
+          "[A-Za-z0-9_.-]*[A-Za-z_.-][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]*[A-Za-z_.-][A-Za-z0-9_.-]*)*");
+
   private static final Pattern CREDENTIAL = Pattern.compile("[a-z0-9]([-a-z0-9]*[a-z0-9])?");
   private static final Pattern DOCUMENT = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_.-]*");
   private static final Pattern OPENAPI_OPERATION_ID = Pattern.compile("[A-Za-z_][A-Za-z0-9_.-]*");
@@ -67,6 +74,7 @@ public record CredentialUsePolicy(
       @JsonProperty(value = "kind", required = true) String kind,
       @JsonProperty(value = "bundle", required = true) String bundle,
       @JsonProperty(value = "workflow", required = true) String workflow,
+      @JsonProperty(value = "regenerate", required = true) String regenerate,
       @JsonProperty(value = "rules", required = true) List<Rule> rules) {
     if (!API_VERSION.equals(apiVersion))
       throw new IllegalArgumentException(
@@ -80,6 +88,9 @@ public record CredentialUsePolicy(
     if (workflow == null || !NAME.matcher(workflow).matches())
       throw new IllegalArgumentException(
           "Credential-use policy workflow must be a workflow name, not " + workflow);
+    if (regenerate == null || regenerate.isBlank())
+      throw new IllegalArgumentException(
+          "Credential-use policy for " + workflow + " must name the command that regenerates it");
     Objects.requireNonNull(rules, "rules");
     if (rules.isEmpty())
       throw new IllegalArgumentException(
@@ -87,18 +98,20 @@ public record CredentialUsePolicy(
     var seen = new HashSet<String>();
     for (Rule rule : rules) {
       Objects.requireNonNull(rule, "rule");
-      for (Operation operation : rule.operations()) {
-        String key = rule.credential() + " " + rule.use() + " " + operation;
+      for (String step : rule.steps()) {
+        String key = step + " " + rule.credential() + " " + rule.use() + " " + rule.operation();
         if (!seen.add(key))
           throw new IllegalArgumentException(
               "Credential-use policy for "
                   + workflow
-                  + " grants "
+                  + " grants step "
+                  + step
+                  + " "
                   + rule.credential()
                   + " for "
                   + rule.use()
                   + " on "
-                  + operation
+                  + rule.operation()
                   + " twice");
       }
     }
@@ -106,46 +119,47 @@ public record CredentialUsePolicy(
     this.kind = kind;
     this.bundle = bundle;
     this.workflow = workflow;
+    this.regenerate = regenerate.strip();
     this.rules = List.copyOf(rules);
   }
 
   /**
-   * One credential, one purpose, and the operations it may be used for.
+   * One approved grant: these steps may use this credential, for this purpose, on this operation.
    *
-   * @param credential the credential's reference name, as a workflow's {@code authentication} names
-   *     it
+   * @param steps the steps, by name, sorted and distinct
    */
-  public record Rule(String credential, CredentialUse use, List<Operation> operations) {
+  public record Rule(
+      List<String> steps, String credential, CredentialUse use, Operation operation) {
     @JsonCreator
     public Rule(
+        @JsonProperty(value = "steps", required = true) List<String> steps,
         @JsonProperty(value = "credential", required = true) String credential,
         @JsonProperty(value = "use", required = true) CredentialUse use,
-        @JsonProperty(value = "operations", required = true) List<Operation> operations) {
+        @JsonProperty(value = "operation", required = true) Operation operation) {
+      Objects.requireNonNull(steps, "steps");
+      if (steps.isEmpty())
+        throw new IllegalArgumentException(
+            "Credential-use rule for " + credential + " names no step");
+      for (String step : steps)
+        if (step == null || !STEP_NAME.matcher(step).matches())
+          throw new IllegalArgumentException(
+              "Credential-use rule must name steps by name (task names joined with /), not "
+                  + step);
+      if (!steps.stream().sorted().distinct().toList().equals(steps))
+        throw new IllegalArgumentException(
+            "Credential-use rule for " + credential + " must list its steps sorted and once each");
       if (credential == null || !CREDENTIAL.matcher(credential).matches())
         throw new IllegalArgumentException(
             "Credential-use rule must name a credential reference, not " + credential);
       Objects.requireNonNull(use, "use");
-      Objects.requireNonNull(operations, "operations");
-      if (operations.isEmpty())
-        throw new IllegalArgumentException(
-            "Credential-use rule for " + credential + " names no operation");
-      operations.forEach(operation -> Objects.requireNonNull(operation, "operation"));
+      Objects.requireNonNull(operation, "operation");
+      this.steps = List.copyOf(steps);
       this.credential = credential;
       this.use = use;
-      this.operations = List.copyOf(operations);
+      this.operation = operation;
     }
   }
 
-  /**
-   * One operation of one bundle's contract.
-   *
-   * @param bundle the alias of the bundle that publishes the contract (the workflow's own bundle
-   *     alias for {@code @BUNDLE_DID@}, or {@code <alias>} for {@code @BUNDLE_DID:<alias>@})
-   * @param document the contract's file name in that bundle, as in
-   *     {@code @BUNDLE_DID@/selfsame.openapi.yaml}
-   * @param operationId the OpenAPI {@code operationId}, or {@code package.Service/Method} for a
-   *     gRPC method
-   */
   public record Operation(String bundle, String document, String operationId) {
     @JsonCreator
     public Operation(

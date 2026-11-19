@@ -44,7 +44,11 @@ public interface CredentialUseWireMapper {
   @Mapping(target = "subject", source = "step")
   @Mapping(target = "action", source = "question")
   @Mapping(target = "resource", source = "operation")
+  // Who governs the question, and the sandbox scopes, are set by CredentialUseWire.
   @Mapping(target = "context.tenantId", source = "tenantId")
+  @Mapping(target = "context.governedBy", ignore = true)
+  @Mapping(target = "context.sandboxCredentialScopes", ignore = true)
+  @Mapping(target = "context.removeSandboxCredentialScopesItem", ignore = true)
   CredentialUseEvaluation toEvaluation(CredentialUseQuestion question);
 
   @Mapping(target = "type", constant = "WORKFLOW_STEP")
@@ -73,6 +77,7 @@ public interface CredentialUseWireMapper {
   @Mapping(target = "credential", source = "action.properties.credential")
   @Mapping(target = "use", source = "action.properties.use")
   @Mapping(target = "operation", source = "resource")
+  @Mapping(target = "sandbox", expression = "java(java.util.Optional.empty())")
   CredentialUseQuestion toQuestion(CredentialUseEvaluation evaluation);
 
   WorkflowStep toStep(WorkflowStepProperties properties);
@@ -95,6 +100,7 @@ public interface CredentialUseWireMapper {
 
   @Mapping(target = "permitted", source = "decision")
   @Mapping(target = "reason", source = "context.reason")
+  @Mapping(target = "policyVersion", source = "context.policyVersion")
   CredentialUseDecision toDecision(
       com.forwardmeasure.authzen.credential.api.model.CredentialUseDecision decision);
 }

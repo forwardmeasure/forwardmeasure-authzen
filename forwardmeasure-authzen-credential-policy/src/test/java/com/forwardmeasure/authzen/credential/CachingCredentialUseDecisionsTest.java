@@ -19,6 +19,7 @@ package com.forwardmeasure.authzen.credential;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
 import java.time.Clock;
@@ -32,9 +33,8 @@ import org.junit.jupiter.api.Test;
 
 class CachingCredentialUseDecisionsTest {
   private static final Duration TTL = Duration.ofMinutes(5);
-  private static final String CLAIM_STEP =
-      "/do/2/scoreCandidates/do/0/score/function/0/resolveCandidate/do/2/claim/try/0/claimCandidate"
-          + "/function/0/claimResolutionRunCandidate/try/0/request";
+  private static final Duration VERSION_CHECK = Duration.ofSeconds(5);
+  private static final String CLAIM_STEP = "claim";
 
   /** A clock the test moves. */
   private static final class MovingClock extends Clock {
@@ -60,10 +60,31 @@ class CachingCredentialUseDecisionsTest {
     }
   }
 
-  /** The real evaluator, counting the questions it is asked; it can be made unreachable. */
-  private static final class CountingSource implements CredentialUseDecisions {
-    private final CredentialUseEvaluator evaluator =
+  /**
+   * The real evaluator, counting the questions it is asked; it can be made unreachable, and its
+   * policies replaced (a revocation) with what the PDP's version check then reports.
+   */
+  private static final class CountingSource
+      implements CredentialUseDecisions, CredentialUsePolicies {
+    private CredentialUseEvaluator evaluator =
         new CredentialUseEvaluator(Policies.set("entity-resolution.yaml"));
+    boolean versionUnreadable;
+
+    void replacePolicies(String... names) {
+      evaluator = new CredentialUseEvaluator(Policies.set(names));
+    }
+
+    @Override
+    public String version() {
+      if (versionUnreadable) throw new AuthorizationUnavailableException("PDP is unreachable");
+      return evaluator.policyVersion();
+    }
+
+    @Override
+    public java.util.Optional<ApprovedPolicy> approved(String workflowName) {
+      return evaluator.policies().approved(workflowName);
+    }
+
     final List<List<CredentialUseQuestion>> asked = new ArrayList<>();
     boolean unreachable;
     boolean answersShort;
@@ -80,15 +101,15 @@ class CachingCredentialUseDecisionsTest {
   private final MovingClock clock = new MovingClock();
   private final CountingSource source = new CountingSource();
   private final CachingCredentialUseDecisions cache =
-      new CachingCredentialUseDecisions(source, TTL, 100, clock);
+      new CachingCredentialUseDecisions(source, TTL, 100, clock, source, VERSION_CHECK);
 
   @Test
   void answersFromTheCacheWithinTheTimeToLive() {
     var claim = Policies.claim(CLAIM_STEP);
 
-    assertEquals(CredentialUseDecision.permit(), cache.decide(claim));
-    clock.advance(TTL.minusSeconds(1));
-    assertEquals(CredentialUseDecision.permit(), cache.decide(claim));
+    assertTrue(cache.decide(claim).permitted());
+    clock.advance(VERSION_CHECK.minusSeconds(1));
+    assertTrue(cache.decide(claim).permitted());
 
     assertEquals(List.of(List.of(claim)), source.asked);
   }
@@ -107,7 +128,7 @@ class CachingCredentialUseDecisionsTest {
   @Test
   void asksOnlyForTheQuestionsItDoesNotHoldAndKeepsTheOrder() {
     var cached = Policies.claim(CLAIM_STEP);
-    var fresh = Policies.claim("/do/9/other/function/0/claimResolutionRunCandidate/try/0/request");
+    var fresh = Policies.claim("candidates");
     cache.decide(cached);
 
     var decisions = cache.decide(List.of(fresh, cached, fresh));
@@ -122,6 +143,7 @@ class CachingCredentialUseDecisionsTest {
     var denied =
         new CredentialUseQuestion(
             claim.tenantId(), claim.step(), "selfsame-admin", claim.use(), claim.operation());
+    // Within one version-check interval, so only the time to live and the version decide.
 
     assertEquals(false, cache.decide(denied).permitted());
     assertEquals(false, cache.decide(denied).permitted());
@@ -160,9 +182,48 @@ class CachingCredentialUseDecisionsTest {
   void refusesAMissingOrNonPositiveTimeToLive() {
     assertThrows(
         IllegalArgumentException.class,
-        () -> new CachingCredentialUseDecisions(source, Duration.ZERO, 100, clock));
+        () ->
+            new CachingCredentialUseDecisions(
+                source, Duration.ZERO, 100, clock, source, VERSION_CHECK));
     assertThrows(
         IllegalArgumentException.class,
-        () -> new CachingCredentialUseDecisions(source, TTL, 0, clock));
+        () -> new CachingCredentialUseDecisions(source, TTL, 0, clock, source, VERSION_CHECK));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new CachingCredentialUseDecisions(source, TTL, 100, clock, source, Duration.ZERO));
+  }
+
+  /**
+   * A revoked rule takes effect without any workflow being republished, within one version check
+   * (seconds), not at the time to live: the PDP's policy version changes, and every cached decision
+   * is dropped.
+   */
+  @Test
+  void aRevokedRuleTakesEffectAtTheNextVersionCheckNotAtExpiry() {
+    var claim = Policies.claim(CLAIM_STEP);
+    assertTrue(cache.decide(claim).permitted());
+
+    // The claim rule is revoked: a policy without it is deployed.
+    source.replacePolicies("document-reading.yaml");
+    clock.advance(VERSION_CHECK);
+
+    var decision = cache.decide(claim);
+    assertEquals(false, decision.permitted());
+    assertTrue(clock.instant().isBefore(Instant.parse("2026-11-19T08:00:00Z").plus(TTL)));
+    assertEquals(2, source.asked.size());
+  }
+
+  @Test
+  void failsClosedAndDropsEveryDecisionWhenThePolicyVersionCannotBeRead() {
+    var claim = Policies.claim(CLAIM_STEP);
+    cache.decide(claim);
+    clock.advance(VERSION_CHECK);
+    source.versionUnreadable = true;
+
+    assertThrows(AuthorizationUnavailableException.class, () -> cache.decide(claim));
+    source.versionUnreadable = false;
+    cache.decide(claim);
+    // The decision cached before the failed check was not used again.
+    assertEquals(2, source.asked.size());
   }
 }

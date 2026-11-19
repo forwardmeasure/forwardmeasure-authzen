@@ -10,10 +10,9 @@ api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
 bundle: selfsame
 workflow: document-reading
+regenerate: 'written by hand: a test fixture'
 rules:
-- credential: reading-llm-api-key
+- steps: [read]
+  credential: reading-llm-api-key
   use: AUTHENTICATION
-  operations:
-  - bundle: platform
-    document: openai-chat-completions.openapi.yaml
-    operation_id: createChatCompletion
+  operation: {bundle: platform, document: openai-chat-completions.openapi.yaml, operation_id: createChatCompletion}

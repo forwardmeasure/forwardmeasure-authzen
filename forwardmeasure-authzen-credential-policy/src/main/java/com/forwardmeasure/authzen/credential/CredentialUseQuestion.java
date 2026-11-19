@@ -17,6 +17,7 @@
 package com.forwardmeasure.authzen.credential;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -25,13 +26,16 @@ import java.util.UUID;
  * with the credential and use as properties, resource = {@link DestinationOperation}.
  *
  * @param tenantId the tenant the revision is published in; context for audit and cache separation
+ * @param sandbox for a sandbox revision or run, the tenant's sandbox policy it is decided by; empty
+ *     for a production one, which the approved per-step rules decide
  */
 public record CredentialUseQuestion(
     UUID tenantId,
     WorkflowStep step,
     String credential,
     CredentialUse use,
-    DestinationOperation operation) {
+    DestinationOperation operation,
+    Optional<SandboxPolicy> sandbox) {
   /** The AuthZEN action name of every credential-use question. */
   public static final String ACTION = "credential:use";
 
@@ -42,12 +46,23 @@ public record CredentialUseQuestion(
       throw new IllegalArgumentException("Credential reference required");
     Objects.requireNonNull(use, "use");
     Objects.requireNonNull(operation, "operation");
+    Objects.requireNonNull(sandbox, "sandbox");
+  }
+
+  /** A production revision's question, decided by its workflow's approved rules. */
+  public CredentialUseQuestion(
+      UUID tenantId,
+      WorkflowStep step,
+      String credential,
+      CredentialUse use,
+      DestinationOperation operation) {
+    this(tenantId, step, credential, use, operation, Optional.empty());
   }
 
   /** One line naming the step, credential, use and operation, for refusals and logs. */
   public String describe() {
-    return "step "
-        + step.taskPath()
+    return (sandbox.isPresent() ? "sandbox step " : "step ")
+        + step.stepName()
         + " of "
         + step.workflowName()
         + " using "

@@ -10,4 +10,5 @@ api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
 bundle: selfsame
 workflow: entity-resolution
+regenerate: 'written by hand: a test fixture'
 rules: []

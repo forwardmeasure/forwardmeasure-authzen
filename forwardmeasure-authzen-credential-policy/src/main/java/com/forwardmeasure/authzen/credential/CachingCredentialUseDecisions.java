@@ -32,12 +32,22 @@ import java.util.concurrent.ConcurrentHashMap;
  * and operation (and tenant), each kept for a bounded time. It fails closed: when the source cannot
  * answer, the failure propagates and no expired decision is ever used in its place. Denials are
  * cached like permits, so a misconfigured step cannot flood the PDP.
+ *
+ * <p>Revocation takes effect within seconds, not at expiry: at most every {@code
+ * versionCheckInterval} the cache asks the policy source for its version, and drops every cached
+ * decision when it changed. When the version cannot be read the cache is dropped and the failure
+ * propagates, so a decision is never used past a version check that failed.
  */
 public final class CachingCredentialUseDecisions implements CredentialUseDecisions {
   private final CredentialUseDecisions source;
   private final Duration timeToLive;
   private final int maximumEntries;
   private final Clock clock;
+  private final CredentialUsePolicies versions;
+  private final Duration versionCheckInterval;
+  private final Object versionLock = new Object();
+  private String knownVersion = "";
+  private Instant versionCheckedAt = Instant.MIN;
   private final ConcurrentHashMap<CredentialUseQuestion, Cached> cache = new ConcurrentHashMap<>();
 
   private record Cached(CredentialUseDecision decision, Instant expiresAt) {}
@@ -45,9 +55,16 @@ public final class CachingCredentialUseDecisions implements CredentialUseDecisio
   /**
    * @param timeToLive how long a decision is used without asking again; required and positive
    * @param maximumEntries the most decisions held; required and positive
+   * @param versions where the current policy version is read
+   * @param versionCheckInterval how often, at most, the version is read; required and positive
    */
   public CachingCredentialUseDecisions(
-      CredentialUseDecisions source, Duration timeToLive, int maximumEntries, Clock clock) {
+      CredentialUseDecisions source,
+      Duration timeToLive,
+      int maximumEntries,
+      Clock clock,
+      CredentialUsePolicies versions,
+      Duration versionCheckInterval) {
     this.source = Objects.requireNonNull(source, "source");
     this.timeToLive = Objects.requireNonNull(timeToLive, "timeToLive");
     if (timeToLive.isNegative() || timeToLive.isZero())
@@ -56,17 +73,49 @@ public final class CachingCredentialUseDecisions implements CredentialUseDecisio
       throw new IllegalArgumentException("Credential-use decision cache size must be positive");
     this.maximumEntries = maximumEntries;
     this.clock = Objects.requireNonNull(clock, "clock");
+    this.versions = Objects.requireNonNull(versions, "versions");
+    this.versionCheckInterval =
+        Objects.requireNonNull(versionCheckInterval, "versionCheckInterval");
+    if (versionCheckInterval.isNegative() || versionCheckInterval.isZero())
+      throw new IllegalArgumentException("Credential-use policy version check must be positive");
+  }
+
+  /** Drops every cached decision when the policy version changed since it was last read. */
+  private void checkVersion(Instant now) {
+    synchronized (versionLock) {
+      if (now.isBefore(versionCheckedAt.plus(versionCheckInterval))) return;
+      String current;
+      try {
+        current = versions.version();
+      } catch (RuntimeException unreadable) {
+        cache.clear();
+        knownVersion = "";
+        throw unreadable instanceof AuthorizationUnavailableException unavailable
+            ? unavailable
+            : new AuthorizationUnavailableException(
+                "The credential-use policy version cannot be read", unreadable);
+      }
+      if (!current.equals(knownVersion)) {
+        cache.clear();
+        knownVersion = current;
+      }
+      versionCheckedAt = now;
+    }
   }
 
   @Override
   public List<CredentialUseDecision> decide(List<CredentialUseQuestion> questions) {
     List<CredentialUseQuestion> asked = List.copyOf(questions);
     Instant now = clock.instant();
+    checkVersion(now);
     Map<CredentialUseQuestion, CredentialUseDecision> known = new LinkedHashMap<>();
     List<CredentialUseQuestion> missing = new ArrayList<>();
     for (CredentialUseQuestion question : asked) {
       Cached cached = cache.get(question);
-      if (cached != null && cached.expiresAt().isAfter(now)) known.put(question, cached.decision());
+      if (cached != null
+          && cached.expiresAt().isAfter(now)
+          && cached.decision().policyVersion().equals(knownVersion))
+        known.put(question, cached.decision());
       else if (!known.containsKey(question) && !missing.contains(question)) missing.add(question);
     }
     if (!missing.isEmpty()) {
