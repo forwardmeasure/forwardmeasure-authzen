@@ -52,6 +52,9 @@ rules:
   - bundle: entity-intelligence
     document: entity-intelligence-resolution-api.yaml
     operation_id: refreshResolutionAttempt
+  - bundle: entity-intelligence
+    document: entity-intelligence-resolution-api.yaml
+    operation_id: recoverResolutionAttempt
 - credential: entity-intelligence-resolution-token
   use: RECORDED_OUTCOME_READ
   operations:
