@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Licensed to the Apache Software Foundation (ASF) under one or more
+    contributor license agreements. See the NOTICE file distributed with
+    this work for additional information regarding copyright ownership.
+    The ASF licenses this file to You under the Apache License, Version 2.0
+    (the "License"); you may not use this file except in compliance with
+    the License. You may obtain a copy of the License at
+        https://www.apache.org/licenses/LICENSE-2.0
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.forwardmeasure.authzen</groupId>
+        <artifactId>forwardmeasure-authzen-micronaut-parent</artifactId>
+        <version>${revision}</version>
+        <relativePath>../parents/micronaut/pom.xml</relativePath>
+    </parent>
+    <artifactId>forwardmeasure-authzen-credential-pdp-micronaut</artifactId>
+    <name>ForwardMeasure AuthZEN :: Credential-Use PDP :: Micronaut</name>
+    <description>The credential-use PDP hosted on Micronaut: the shared JAX-RS resource through Micronaut's JAX-RS bridge, Micronaut Security's JWT verification, and health.</description>
+    <properties>
+        <container-image.name>forwardmeasure-authzen-credential-pdp-micronaut</container-image.name>
+    </properties>
+    <dependencies>
+        <dependency><groupId>com.forwardmeasure.authzen</groupId><artifactId>forwardmeasure-authzen-credential-pdp-jaxrs</artifactId></dependency>
+        <dependency><groupId>io.micronaut</groupId><artifactId>micronaut-context</artifactId></dependency>
+        <dependency><groupId>io.micronaut</groupId><artifactId>micronaut-http</artifactId></dependency>
+        <dependency><groupId>io.micronaut</groupId><artifactId>micronaut-http-server-netty</artifactId></dependency>
+        <dependency><groupId>io.micronaut</groupId><artifactId>micronaut-management</artifactId></dependency>
+        <dependency><groupId>io.micronaut.serde</groupId><artifactId>micronaut-serde-jackson</artifactId></dependency>
+        <!-- Hosts the shared -jaxrs resource, as the platform-operations Micronaut binding does. -->
+        <dependency><groupId>io.micronaut.jaxrs</groupId><artifactId>micronaut-jaxrs-server</artifactId></dependency>
+        <dependency><groupId>io.micronaut.jaxrs</groupId><artifactId>micronaut-jaxrs-server-security</artifactId></dependency>
+        <dependency><groupId>io.micronaut.security</groupId><artifactId>micronaut-security-jwt</artifactId></dependency>
+        <dependency><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId><scope>runtime</scope></dependency>
+        <dependency><groupId>io.micronaut</groupId><artifactId>micronaut-inject-java</artifactId><scope>provided</scope></dependency>
+        <dependency><groupId>io.micronaut.test</groupId><artifactId>micronaut-test-junit5</artifactId><scope>test</scope></dependency>
+        <dependency><groupId>io.micronaut</groupId><artifactId>micronaut-http-client</artifactId><scope>test</scope></dependency>
+        <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths combine.children="append">
+                        <path>
+                            <groupId>io.micronaut</groupId>
+                            <artifactId>micronaut-inject-java</artifactId>
+                        </path>
+                        <!-- Registers Micronaut's AnnotationMapper/AnnotationRemapper/TypeElementVisitor
+                        SPI hooks (META-INF/services) that remap @Path/@GET/etc into Micronaut's native
+                        route model at compile time. Explicitly listing annotationProcessorPaths at all
+                        stops Maven from scanning the regular compile classpath for processors, so this
+                        was needed here even though micronaut-jaxrs-server/-security are already compile
+                        dependencies - being on the compile classpath doesn't put a jar on the processor
+                        path too. -->
+                        <path>
+                            <groupId>io.micronaut.jaxrs</groupId>
+                            <artifactId>micronaut-jaxrs-processor</artifactId>
+                        </path>
+                        <!-- Same class of gap as micronaut-jaxrs-processor above: without this on the
+                        processor path, @SerdeImport/@Serdeable are never actually processed at compile
+                        time, so @SerdeImport(PlatformComponent.class) silently does nothing - confirmed
+                        the hard way (a 500 "No serializable introspection present" persisted even with
+                        the annotation in place, until this was added). -->
+                        <path>
+                            <groupId>io.micronaut.serde</groupId>
+                            <artifactId>micronaut-serde-processor</artifactId>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-dependencies</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>copy-dependencies</goal></goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/dependency</outputDirectory>
+                            <includeScope>runtime</includeScope>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.forwardmeasure.authzen.credential.pdp.micronaut.CredentialPdpMicronautApplication</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+                <!-- The manifest Class-Path lives only on the runnable jar the image runs; the main jar is what other modules depend on, and a Class-Path there would pull every runtime dependency into their classpaths. -->
+                <executions><execution><id>runnable-jar</id><phase>package</phase><goals><goal>jar</goal></goals><configuration><classifier>runnable</classifier><archive><manifest><mainClass>com.forwardmeasure.authzen.credential.pdp.micronaut.CredentialPdpMicronautApplication</mainClass><addClasspath>true</addClasspath><classpathPrefix>dependency/</classpathPrefix></manifest></archive></configuration></execution></executions>
+            </plugin>
+        </plugins>
+    </build>
+    <!-- docker-maven-plugin + Dockerfile.jvm, matching
+    openworkflow-deployments/execution-management/micronaut's own convention exactly. -->
+    <profiles>
+        <profile>
+            <id>container-image</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>io.fabric8</groupId>
+                        <artifactId>docker-maven-plugin</artifactId>
+                        <configuration>
+                            <images>
+                                <image>
+                                    <name>${container-image.registry}/${container-image.group}/${container-image.name}:${container-image.tag}</name>
+                                    <build>
+                                        <contextDir>${project.basedir}</contextDir>
+                                        <dockerFile>src/main/docker/Dockerfile.jvm</dockerFile>
+                                        <args>
+                                            <APPLICATION_JAR>target/${project.build.finalName}-runnable.jar</APPLICATION_JAR>
+                                            <DEPENDENCY_DIR>target/dependency</DEPENDENCY_DIR>
+                                            <BASE_IMAGE>${container-image.base-jre}</BASE_IMAGE>
+                                        </args>
+                                    </build>
+                                </image>
+                            </images>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>build-container-image</id>
+                                <phase>package</phase>
+                                <goals><goal>build</goal></goals>
+                            </execution>
+                            <!-- Pushed only with -Dcontainer-image.push=true (the platform's
+                                 docker.skip.push gate); without it this module built its image
+                                 and silently never published it. -->
+                            <execution>
+                                <id>push-container-image</id>
+                                <phase>package</phase>
+                                <goals><goal>push</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

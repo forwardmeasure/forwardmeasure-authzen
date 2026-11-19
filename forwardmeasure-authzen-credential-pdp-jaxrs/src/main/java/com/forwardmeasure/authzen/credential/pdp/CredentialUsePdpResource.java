@@ -26,6 +26,7 @@ import com.forwardmeasure.authzen.credential.api.model.Problem;
 import com.forwardmeasure.authzen.credential.api.server.AccessEvaluationApi;
 import com.forwardmeasure.authzen.credential.wire.CredentialUseWire;
 import com.forwardmeasure.authzen.credential.wire.CredentialUseWireMapper;
+import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
 import java.net.URI;
 import java.util.ArrayList;
@@ -40,8 +41,12 @@ import org.slf4j.LoggerFactory;
  * policies. Only a caller whose verified token carries the realm role {@value #EVALUATOR_ROLE} may
  * ask (OpenWorkflow's definition management at publication and its operation adapters at run time).
  * Every response echoes X-Request-ID; a malformed question is a 400 naming what is wrong.
+ *
+ * <p>{@code @Path} is on the class as well as the generated interface: every host (RESTEasy
+ * Reactive, Jersey, Micronaut's JAX-RS bridge) finds a resource by its own class's {@code @Path}.
  */
-public final class CredentialUsePdpResource implements AccessEvaluationApi {
+@Path("/access/v1")
+public class CredentialUsePdpResource implements AccessEvaluationApi {
   /** The realm role a caller needs to ask credential-use questions. */
   public static final String EVALUATOR_ROLE = "credential-use-evaluator";
 

@@ -76,6 +76,12 @@
     <module>forwardmeasure-authzen-credential-use-models</module>
     <module>forwardmeasure-authzen-credential-use-client</module>
     <module>forwardmeasure-authzen-credential-pdp-jaxrs</module>
+    <module>parents/quarkus</module>
+    <module>parents/spring</module>
+    <module>parents/micronaut</module>
+    <module>forwardmeasure-authzen-credential-pdp-quarkus</module>
+    <module>forwardmeasure-authzen-credential-pdp-spring</module>
+    <module>forwardmeasure-authzen-credential-pdp-micronaut</module>
     <module>forwardmeasure-authzen-testkit</module>
   </modules>
 

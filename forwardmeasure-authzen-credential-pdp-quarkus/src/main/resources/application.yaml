@@ -1,0 +1,59 @@
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements. See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License. You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The credential-use PDP. Every setting without a default is required: a missing one stops the
+# service at startup.
+quarkus:
+  application:
+    name: forwardmeasure-authzen-credential-pdp
+  http:
+    host: 0.0.0.0
+    non-application-root-path: /q
+    # Every path but health and metrics needs a verified bearer token; the resource then checks
+    # the caller's realm role itself.
+    auth:
+      permission:
+        evaluations:
+          paths: /access/*
+          policy: authenticated
+  oidc:
+    auth-server-url: ${CREDENTIAL_PDP_OIDC_ISSUER}
+    client-id: ${CREDENTIAL_PDP_OIDC_CLIENT_ID}
+    application-type: service
+    token:
+      audience: ${CREDENTIAL_PDP_OIDC_AUDIENCE}
+  micrometer:
+    export:
+      prometheus:
+        path: /q/metrics
+
+forwardmeasure:
+  authzen:
+    credential-pdp:
+      # alias=namespace pairs: every bundle alias the products' policies name.
+      bundles: ${CREDENTIAL_PDP_BUNDLES}
+
+"%test":
+  quarkus:
+    oidc:
+      auth-server-url: https://example-issuer.test.invalid/realms/test
+      client-id: test-client
+      tenant-enabled: false
+      token:
+        audience: authzen-credential-pdp
+  forwardmeasure:
+    authzen:
+      credential-pdp:
+        bundles: entity-intelligence=entity-intelligence,indexical=indexical,selfsame=selfsame,nexograph=nexograph,agent-ensemble=agent-ensemble,decision-engine=decision-engine,platform=platform
