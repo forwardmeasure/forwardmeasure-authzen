@@ -38,9 +38,9 @@ class CredentialUsePolicySetTest {
     assertEquals(
         List.of(
             new CredentialUsePolicy.Operation(
-                "selfsame.openapi.yaml", "listResolutionRunCandidates"),
+                "selfsame", "selfsame.openapi.yaml", "listResolutionRunCandidates"),
             new CredentialUsePolicy.Operation(
-                "selfsame.openapi.yaml", "claimResolutionRunCandidate")),
+                "selfsame", "selfsame.openapi.yaml", "claimResolutionRunCandidate")),
         policy.rules().getFirst().operations());
     assertTrue(set.forWorkflow("forwardmeasure-agent-ensemble-selfsame-other").isEmpty());
   }
@@ -56,9 +56,8 @@ class CredentialUsePolicySetTest {
         CredentialUsePolicySet.read(
             List.of(
                 new CredentialUsePolicySet.Document(
-                    "forwardmeasure-agent-ensemble-other",
-                    "entity-resolution.yaml",
-                    Policies.resource("entity-resolution.yaml"))));
+                    "entity-resolution.yaml", Policies.resource("entity-resolution.yaml"))),
+            java.util.Map.of("selfsame", "forwardmeasure-agent-ensemble-other"));
     assertNotEquals(original.version(), elsewhere.version());
   }
 
@@ -82,6 +81,18 @@ class CredentialUsePolicySetTest {
         refused
             .getMessage()
             .startsWith("Credential-use policy invalid/" + name + ".yaml is invalid"),
+        refused.getMessage());
+  }
+
+  @Test
+  void anUnmappedBundleAliasIsNamed() {
+    var refused =
+        assertThrows(
+            IllegalArgumentException.class, () -> Policies.set("invalid/unknown-bundle.yaml"));
+
+    assertEquals(
+        "Credential-use policy invalid/unknown-bundle.yaml names bundle unmapped, which the"
+            + " deployment does not map to a workflow namespace",
         refused.getMessage());
   }
 

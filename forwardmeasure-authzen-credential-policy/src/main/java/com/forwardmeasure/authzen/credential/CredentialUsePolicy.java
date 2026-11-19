@@ -25,27 +25,32 @@ import java.util.regex.Pattern;
 
 /**
  * One product workflow's credential-use policy: which credentials the workflow may use, for what,
- * and against which operations of its own bundle's contracts. It names no task path (the step is
- * the AuthZEN subject, and the publisher finds the steps that call each operation) and no raw HTTP
- * (method, path and query come from the pinned contract).
+ * and against which operations of which bundle's contracts. It names no task path (the step is the
+ * AuthZEN subject, and the publisher finds the steps that call each operation) and no raw HTTP
+ * (method, path and query come from the pinned contract). Bundles are named by the same aliases a
+ * workflow's {@code @BUNDLE_DID:<alias>@} references use; the PDP's deployment maps each alias to
+ * its workflow namespace.
  *
  * <pre>
  * api_version: authzen.forwardmeasure.com/v1
  * kind: CredentialUsePolicy
+ * bundle: selfsame
  * workflow: entity-resolution
  * rules:
  * - credential: selfsame-service
  *   use: AUTHENTICATION
  *   operations:
- *   - document: selfsame.openapi.yaml
+ *   - bundle: selfsame
+ *     document: selfsame.openapi.yaml
  *     operation_id: listResolutionRunCandidates
  * </pre>
  *
+ * @param bundle the alias of the bundle the workflow is published from
  * @param workflow the workflow's short name; its full name is the bundle's workflow namespace, a
  *     hyphen, and this name
  */
 public record CredentialUsePolicy(
-    String apiVersion, String kind, String workflow, List<Rule> rules) {
+    String apiVersion, String kind, String bundle, String workflow, List<Rule> rules) {
   public static final String API_VERSION = "authzen.forwardmeasure.com/v1";
   public static final String KIND = "CredentialUsePolicy";
 
@@ -60,6 +65,7 @@ public record CredentialUsePolicy(
   public CredentialUsePolicy(
       @JsonProperty(value = "api_version", required = true) String apiVersion,
       @JsonProperty(value = "kind", required = true) String kind,
+      @JsonProperty(value = "bundle", required = true) String bundle,
       @JsonProperty(value = "workflow", required = true) String workflow,
       @JsonProperty(value = "rules", required = true) List<Rule> rules) {
     if (!API_VERSION.equals(apiVersion))
@@ -68,6 +74,9 @@ public record CredentialUsePolicy(
     if (!KIND.equals(kind))
       throw new IllegalArgumentException(
           "Credential-use policy kind must be " + KIND + ", not " + kind);
+    if (bundle == null || !NAME.matcher(bundle).matches())
+      throw new IllegalArgumentException(
+          "Credential-use policy bundle must be a bundle alias, not " + bundle);
     if (workflow == null || !NAME.matcher(workflow).matches())
       throw new IllegalArgumentException(
           "Credential-use policy workflow must be a workflow name, not " + workflow);
@@ -89,14 +98,13 @@ public record CredentialUsePolicy(
                   + " for "
                   + rule.use()
                   + " on "
-                  + operation.document()
-                  + "#"
-                  + operation.operationId()
+                  + operation
                   + " twice");
       }
     }
     this.apiVersion = apiVersion;
     this.kind = kind;
+    this.bundle = bundle;
     this.workflow = workflow;
     this.rules = List.copyOf(rules);
   }
@@ -129,18 +137,24 @@ public record CredentialUsePolicy(
   }
 
   /**
-   * One operation of the workflow's own bundle.
+   * One operation of one bundle's contract.
    *
-   * @param document the contract's file name in the bundle, as in
+   * @param bundle the alias of the bundle that publishes the contract (the workflow's own bundle
+   *     alias for {@code @BUNDLE_DID@}, or {@code <alias>} for {@code @BUNDLE_DID:<alias>@})
+   * @param document the contract's file name in that bundle, as in
    *     {@code @BUNDLE_DID@/selfsame.openapi.yaml}
    * @param operationId the OpenAPI {@code operationId}, or {@code package.Service/Method} for a
    *     gRPC method
    */
-  public record Operation(String document, String operationId) {
+  public record Operation(String bundle, String document, String operationId) {
     @JsonCreator
     public Operation(
+        @JsonProperty(value = "bundle", required = true) String bundle,
         @JsonProperty(value = "document", required = true) String document,
         @JsonProperty(value = "operation_id", required = true) String operationId) {
+      if (bundle == null || !NAME.matcher(bundle).matches())
+        throw new IllegalArgumentException(
+            "Credential-use operation must name a bundle alias, not " + bundle);
       if (document == null || !DOCUMENT.matcher(document).matches())
         throw new IllegalArgumentException(
             "Credential-use operation must name a bundle document by file name, not " + document);
@@ -150,13 +164,14 @@ public record CredentialUsePolicy(
         throw new IllegalArgumentException(
             "Credential-use operation must name an operationId or a gRPC method, not "
                 + operationId);
+      this.bundle = bundle;
       this.document = document;
       this.operationId = operationId;
     }
 
     @Override
     public String toString() {
-      return document + "#" + operationId;
+      return bundle + "/" + document + "#" + operationId;
     }
   }
 }

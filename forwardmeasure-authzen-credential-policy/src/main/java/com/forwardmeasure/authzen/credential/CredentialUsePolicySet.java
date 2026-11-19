@@ -16,10 +16,14 @@
  */
 package com.forwardmeasure.authzen.credential;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -31,13 +35,18 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Every product's credential-use policies, as the PDP holds them: one policy per full workflow
- * name, and a version that changes whenever any rule changes (and only then). A set is built whole
- * or not at all: one invalid document refuses the whole set, naming the document.
+ * name, every bundle alias resolved to its workflow namespace, and a version that changes whenever
+ * any rule or alias changes (and only then). A set is built whole or not at all: one invalid
+ * document, or an alias the deployment does not map, refuses the whole set, naming the document.
  */
 public final class CredentialUsePolicySet {
+  /** Where a classpath holds its policies' index: {@code policies:} lists each resource. */
+  public static final String INDEX = "META-INF/credential-policies/index.yaml";
+
   private static final YAMLMapper YAML =
       YAMLMapper.builder(new YAMLFactory())
           .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
@@ -47,40 +56,55 @@ public final class CredentialUsePolicySet {
           .build();
 
   /**
-   * One policy document as deployed.
+   * One policy document.
    *
-   * @param workflowNamespace the namespace of the bundle the policy's workflow is published in; the
-   *     deployment supplies it, as it does for the bundle's own workflows
-   * @param source where the document came from (a ConfigMap and key, or a file), for refusals
+   * @param source where the document came from (a classpath resource or a file), for refusals
    * @param yaml the document
    */
-  public record Document(String workflowNamespace, String source, String yaml) {
+  public record Document(String source, String yaml) {
     public Document {
-      if (workflowNamespace == null
-          || !CredentialUsePolicy.NAME.matcher(workflowNamespace).matches())
-        throw new IllegalArgumentException(
-            "Workflow namespace required for credential-use policy " + source);
       if (source == null || source.isBlank())
         throw new IllegalArgumentException("Credential-use policy source required");
       Objects.requireNonNull(yaml, "yaml");
     }
   }
 
+  /** A classpath's policy index. */
+  private record Index(List<String> policies) {
+    @JsonCreator
+    Index(@JsonProperty(value = "policies", required = true) List<String> policies) {
+      this.policies = List.copyOf(Objects.requireNonNull(policies, "policies"));
+    }
+  }
+
   private final Map<String, CredentialUsePolicy> byWorkflow;
+  private final Map<String, String> bundles;
   private final String version;
 
-  private CredentialUsePolicySet(Map<String, CredentialUsePolicy> byWorkflow) {
+  private CredentialUsePolicySet(
+      Map<String, CredentialUsePolicy> byWorkflow, Map<String, String> bundles) {
     this.byWorkflow = Map.copyOf(byWorkflow);
-    this.version = digest(byWorkflow);
+    this.bundles = Map.copyOf(bundles);
+    this.version = digest(this.byWorkflow, this.bundles);
   }
 
   /**
    * Reads and validates every document.
    *
-   * @throws IllegalArgumentException naming the document that is invalid, or the two documents that
-   *     both govern one workflow
+   * @param bundles every bundle alias a policy may name, mapped to its workflow namespace, as the
+   *     deployment's bundle aliases are
+   * @throws IllegalArgumentException naming the document that is invalid or names an alias {@code
+   *     bundles} does not map, or the two documents that both govern one workflow
    */
-  public static CredentialUsePolicySet read(List<Document> documents) {
+  public static CredentialUsePolicySet read(List<Document> documents, Map<String, String> bundles) {
+    Map<String, String> aliases = Map.copyOf(Objects.requireNonNull(bundles, "bundles"));
+    aliases.forEach(
+        (alias, namespace) -> {
+          if (!CredentialUsePolicy.NAME.matcher(alias).matches()
+              || !CredentialUsePolicy.NAME.matcher(namespace).matches())
+            throw new IllegalArgumentException(
+                "Bundle alias " + alias + " must map to a workflow namespace, not " + namespace);
+        });
     Map<String, CredentialUsePolicy> byWorkflow = new LinkedHashMap<>();
     Map<String, String> sources = new LinkedHashMap<>();
     for (Document document : List.copyOf(documents)) {
@@ -95,7 +119,11 @@ public final class CredentialUsePolicySet {
       if (policy == null)
         throw new IllegalArgumentException(
             "Credential-use policy " + document.source() + " is empty");
-      String workflow = document.workflowNamespace() + "-" + policy.workflow();
+      requireAlias(aliases, policy.bundle(), document);
+      for (CredentialUsePolicy.Rule rule : policy.rules())
+        for (CredentialUsePolicy.Operation operation : rule.operations())
+          requireAlias(aliases, operation.bundle(), document);
+      String workflow = aliases.get(policy.bundle()) + "-" + policy.workflow();
       String previous = sources.putIfAbsent(workflow, document.source());
       if (previous != null)
         throw new IllegalArgumentException(
@@ -107,7 +135,29 @@ public final class CredentialUsePolicySet {
                 + workflow);
       byWorkflow.put(workflow, policy);
     }
-    return new CredentialUsePolicySet(byWorkflow);
+    return new CredentialUsePolicySet(byWorkflow, aliases);
+  }
+
+  /**
+   * Reads every policy a classpath's {@value #INDEX} lists.
+   *
+   * @throws IllegalArgumentException when the index or a policy it lists is missing or invalid
+   */
+  public static CredentialUsePolicySet readClasspath(
+      ClassLoader classLoader, Map<String, String> bundles) {
+    Objects.requireNonNull(classLoader, "classLoader");
+    Index index;
+    try {
+      index = YAML.readValue(resource(classLoader, INDEX), Index.class);
+    } catch (IOException invalid) {
+      throw new IllegalArgumentException(
+          "Credential-use policy index " + INDEX + " is invalid: " + rootMessage(invalid), invalid);
+    }
+    String base = INDEX.substring(0, INDEX.lastIndexOf('/') + 1);
+    List<Document> documents = new ArrayList<>();
+    for (String name : index.policies())
+      documents.add(new Document(base + name, resource(classLoader, base + name)));
+    return read(documents, bundles);
   }
 
   /** The policy of the workflow with this full name. */
@@ -120,33 +170,58 @@ public final class CredentialUsePolicySet {
     return byWorkflow.keySet();
   }
 
+  /** The workflow namespace a bundle alias names. */
+  public Optional<String> namespace(String alias) {
+    return Optional.ofNullable(bundles.get(alias));
+  }
+
   /**
-   * The SHA-256 of the canonical rules: one line per (workflow, credential, use, operation),
-   * sorted, so formatting, ordering and comments never change it.
+   * The SHA-256 of the canonical rules, with every alias resolved: one line per (workflow,
+   * credential, use, operation), sorted, so formatting, ordering and comments never change it.
    */
   public String version() {
     return version;
   }
 
-  private static String digest(Map<String, CredentialUsePolicy> byWorkflow) {
+  private static void requireAlias(Map<String, String> aliases, String alias, Document document) {
+    if (!aliases.containsKey(alias))
+      throw new IllegalArgumentException(
+          "Credential-use policy "
+              + document.source()
+              + " names bundle "
+              + alias
+              + ", which the deployment does not map to a workflow namespace");
+  }
+
+  private static String resource(ClassLoader classLoader, String name) {
+    try (InputStream in = classLoader.getResourceAsStream(name)) {
+      if (in == null)
+        throw new IllegalArgumentException("Credential-use policy resource " + name + " is absent");
+      return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    } catch (IOException unreadable) {
+      throw new IllegalArgumentException(
+          "Credential-use policy resource " + name + " cannot be read", unreadable);
+    }
+  }
+
+  private static String digest(
+      Map<String, CredentialUsePolicy> byWorkflow, Map<String, String> bundles) {
     List<String> lines = new ArrayList<>();
-    byWorkflow.forEach(
-        (workflow, policy) ->
-            policy
-                .rules()
-                .forEach(
-                    rule ->
-                        rule.operations()
-                            .forEach(
-                                operation ->
-                                    lines.add(
-                                        String.join(
-                                            "\t",
-                                            workflow,
-                                            rule.credential(),
-                                            rule.use().name(),
-                                            operation.document(),
-                                            operation.operationId())))));
+    new TreeMap<>(byWorkflow)
+        .forEach(
+            (workflow, policy) -> {
+              for (CredentialUsePolicy.Rule rule : policy.rules())
+                for (CredentialUsePolicy.Operation operation : rule.operations())
+                  lines.add(
+                      String.join(
+                          "\t",
+                          workflow,
+                          rule.credential(),
+                          rule.use().name(),
+                          bundles.get(operation.bundle()),
+                          operation.document(),
+                          operation.operationId()));
+            });
     lines.sort(null);
     try {
       MessageDigest sha256 = MessageDigest.getInstance("SHA-256");

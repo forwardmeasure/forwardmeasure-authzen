@@ -28,7 +28,7 @@ class CredentialUseEvaluatorTest {
           + "/function/0/claimResolutionRunCandidate/try/0/request";
 
   private final CredentialUseEvaluator evaluator =
-      new CredentialUseEvaluator(Policies.set("entity-resolution.yaml"));
+      new CredentialUseEvaluator(Policies.set("entity-resolution.yaml", "document-reading.yaml"));
 
   @Test
   void permitsTheDeclaredCredentialUseAndOperationAtAnyStepOfTheWorkflow() {
@@ -86,8 +86,9 @@ class CredentialUseEvaluatorTest {
         CredentialUseDecision.deny(
             "The policy of "
                 + Policies.WORKFLOW
-                + " does not let selfsame-service be used for RECORDED_OUTCOME_READ on"
-                + " selfsame.openapi.yaml#listResolutionRunCandidates"),
+                + " does not let selfsame-service be used for RECORDED_OUTCOME_READ on "
+                + Policies.NAMESPACE
+                + "/selfsame.openapi.yaml#listResolutionRunCandidates"),
         evaluator.evaluate(read));
   }
 
@@ -110,8 +111,9 @@ class CredentialUseEvaluatorTest {
         CredentialUseDecision.deny(
             "The policy of "
                 + Policies.WORKFLOW
-                + " does not let selfsame-service be used for AUTHENTICATION on"
-                + " selfsame.openapi.yaml#renewResolutionRunCandidate"),
+                + " does not let selfsame-service be used for AUTHENTICATION on "
+                + Policies.NAMESPACE
+                + "/selfsame.openapi.yaml#renewResolutionRunCandidate"),
         evaluator.evaluate(renew));
   }
 
@@ -133,12 +135,61 @@ class CredentialUseEvaluatorTest {
     var decision = evaluator.evaluate(elsewhere);
 
     assertEquals(
-        "Workflow "
+        "The policy of "
             + Policies.WORKFLOW
-            + " calls forwardmeasure-agent-ensemble-other/selfsame.openapi.yaml"
-            + "#claimResolutionRunCandidate outside its own bundle "
-            + Policies.NAMESPACE,
+            + " does not let selfsame-service be used for AUTHENTICATION on"
+            + " forwardmeasure-agent-ensemble-other/selfsame.openapi.yaml"
+            + "#claimResolutionRunCandidate",
         decision.reason());
+  }
+
+  @Test
+  void permitsAnOperationOfAnotherBundleItsPolicyNames() {
+    var step =
+        Policies.step(
+            Policies.NAMESPACE + "-document-reading",
+            "/do/2/extract/try/0/askModel/try/0/callOpenAiCompatible");
+    var model =
+        new DestinationOperation(
+            OperationKind.OPENAPI_OPERATION,
+            Policies.PLATFORM,
+            "openai-chat-completions.openapi.yaml",
+            Policies.CONTRACT_SHA,
+            "createChatCompletion",
+            "POST",
+            "/chat/completions",
+            List.of());
+    var anthropic =
+        new DestinationOperation(
+            OperationKind.OPENAPI_OPERATION,
+            Policies.PLATFORM,
+            "anthropic-messages.openapi.yaml",
+            Policies.CONTRACT_SHA,
+            "createMessage",
+            "POST",
+            "/messages",
+            List.of());
+
+    assertEquals(
+        CredentialUseDecision.permit(),
+        evaluator.evaluate(
+            new CredentialUseQuestion(
+                Policies.TENANT,
+                step,
+                "reading-llm-api-key",
+                CredentialUse.AUTHENTICATION,
+                model)));
+    assertEquals(
+        false,
+        evaluator
+            .evaluate(
+                new CredentialUseQuestion(
+                    Policies.TENANT,
+                    step,
+                    "reading-llm-api-key",
+                    CredentialUse.AUTHENTICATION,
+                    anthropic))
+            .permitted());
   }
 
   @Test

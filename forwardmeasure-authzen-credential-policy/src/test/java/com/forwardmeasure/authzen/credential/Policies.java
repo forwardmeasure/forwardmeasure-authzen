@@ -30,6 +30,9 @@ final class Policies {
   static final UUID TENANT = UUID.fromString("3f1b8a52-6c0e-4c4f-9a43-1d2b9e8f7a10");
   static final String SHA = "a".repeat(64);
   static final String CONTRACT_SHA = "b".repeat(64);
+  static final String PLATFORM = "forwardmeasure-platform";
+  static final java.util.Map<String, String> BUNDLES =
+      java.util.Map.of("selfsame", NAMESPACE, "platform", PLATFORM);
 
   private Policies() {}
 
@@ -45,8 +48,9 @@ final class Policies {
   static CredentialUsePolicySet set(String... names) {
     return CredentialUsePolicySet.read(
         java.util.Arrays.stream(names)
-            .map(name -> new CredentialUsePolicySet.Document(NAMESPACE, name, resource(name)))
-            .toList());
+            .map(name -> new CredentialUsePolicySet.Document(name, resource(name)))
+            .toList(),
+        BUNDLES);
   }
 
   static WorkflowStep step(String workflowName, String taskPath) {

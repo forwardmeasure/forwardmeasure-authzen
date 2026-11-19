@@ -68,7 +68,8 @@ class AuthzenCredentialUseDecisionsTest {
           CredentialUsePolicySet.read(
               List.of(
                   new CredentialUsePolicySet.Document(
-                      NAMESPACE, "entity-resolution.yaml", resource("entity-resolution.yaml")))));
+                      "entity-resolution.yaml", resource("entity-resolution.yaml"))),
+              java.util.Map.of("selfsame", NAMESPACE)));
   private final ApiClient client = new ApiClient();
   private HttpServer server;
   private volatile Fault fault = Fault.NONE;

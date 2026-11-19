@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 /**
  * The credential-use decision itself, over one {@link CredentialUsePolicySet}: a step may use a
  * credential for a purpose on an operation exactly when its workflow's policy has a rule naming
- * that credential, that purpose and that operation of the workflow's own bundle. Everything else is
+ * that credential, that purpose and that operation of that bundle's contract. Everything else is
  * denied with a reason naming what differed. The PDP serves this; the publisher's tests and the
  * "grants against real requests" test run it in process over the products' real policies.
  */
@@ -63,14 +63,6 @@ public final class CredentialUseEvaluator implements CredentialUseDecisions {
   private CredentialUseDecision decision(CredentialUseQuestion question) {
     WorkflowStep step = question.step();
     DestinationOperation operation = question.operation();
-    if (!operation.bundle().equals(step.workflowNamespace()))
-      return CredentialUseDecision.deny(
-          "Workflow "
-              + step.workflowName()
-              + " calls "
-              + operation.resourceId()
-              + " outside its own bundle "
-              + step.workflowNamespace());
     if (question.use() == CredentialUse.RECORDED_OUTCOME_READ && !operation.method().equals("GET"))
       return CredentialUseDecision.deny(
           "Reading a recorded outcome needs a GET operation, and "
@@ -100,8 +92,9 @@ public final class CredentialUseEvaluator implements CredentialUseDecisions {
               + question.credential()
               + " be used for "
               + question.use());
-    CredentialUsePolicy.Operation wanted = operation.reference();
-    if (forUse.stream().noneMatch(rule -> rule.operations().contains(wanted)))
+    if (forUse.stream()
+        .flatMap(rule -> rule.operations().stream())
+        .noneMatch(declared -> names(declared, operation)))
       return CredentialUseDecision.deny(
           "The policy of "
               + step.workflowName()
@@ -110,7 +103,14 @@ public final class CredentialUseEvaluator implements CredentialUseDecisions {
               + " be used for "
               + question.use()
               + " on "
-              + wanted);
+              + operation.resourceId());
     return CredentialUseDecision.permit();
+  }
+
+  /** Whether a policy's operation, its bundle alias resolved, is the one the step calls. */
+  private boolean names(CredentialUsePolicy.Operation declared, DestinationOperation operation) {
+    return declared.document().equals(operation.document())
+        && declared.operationId().equals(operation.operationId())
+        && policies.namespace(declared.bundle()).map(operation.bundle()::equals).orElse(false);
   }
 }

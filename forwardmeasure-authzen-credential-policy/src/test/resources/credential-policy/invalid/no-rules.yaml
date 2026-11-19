@@ -8,5 +8,6 @@
 # for the specific language governing permissions and limitations under the License.
 api_version: authzen.forwardmeasure.com/v1
 kind: CredentialUsePolicy
+bundle: selfsame
 workflow: entity-resolution
 rules: []

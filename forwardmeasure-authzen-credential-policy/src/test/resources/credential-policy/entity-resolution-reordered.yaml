@@ -10,12 +10,13 @@
 kind: CredentialUsePolicy
 api_version: authzen.forwardmeasure.com/v1
 workflow: entity-resolution
+bundle: selfsame
 rules:
 - use: RECORDED_OUTCOME_READ
   credential: selfsame-service
-  operations: [{document: selfsame.openapi.yaml, operation_id: getResolutionReviewContext}]
+  operations: [{bundle: selfsame, document: selfsame.openapi.yaml, operation_id: getResolutionReviewContext}]
 - credential: selfsame-service
   use: AUTHENTICATION
   operations:
-  - {operation_id: claimResolutionRunCandidate, document: selfsame.openapi.yaml}
-  - {operation_id: listResolutionRunCandidates, document: selfsame.openapi.yaml}
+  - {bundle: selfsame, operation_id: claimResolutionRunCandidate, document: selfsame.openapi.yaml}
+  - {bundle: selfsame, operation_id: listResolutionRunCandidates, document: selfsame.openapi.yaml}

@@ -49,7 +49,7 @@ public record DestinationOperation(
     if (bundle == null || !CredentialUsePolicy.NAME.matcher(bundle).matches())
       throw new IllegalArgumentException("Operation bundle required, not " + bundle);
     // The policy's own validation of a document and operation reference applies here too.
-    new CredentialUsePolicy.Operation(document, operationId);
+    new CredentialUsePolicy.Operation(bundle, document, operationId);
     if (documentSha256 == null || !SHA256.matcher(documentSha256).matches())
       throw new IllegalArgumentException("Pinned contract digest required for " + document);
     if (method == null || !method.matches("[A-Z]+"))
@@ -59,11 +59,6 @@ public record DestinationOperation(
     queryParameters = List.copyOf(Objects.requireNonNull(queryParameters, "queryParameters"));
     if (!queryParameters.stream().sorted().distinct().toList().equals(queryParameters))
       throw new IllegalArgumentException("Query parameter names must be sorted and distinct");
-  }
-
-  /** The policy reference this operation answers to. */
-  public CredentialUsePolicy.Operation reference() {
-    return new CredentialUsePolicy.Operation(document, operationId);
   }
 
   /** The AuthZEN resource id: the document in its bundle and the operation. */
