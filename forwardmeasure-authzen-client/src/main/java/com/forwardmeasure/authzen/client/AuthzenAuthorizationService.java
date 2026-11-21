@@ -53,6 +53,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * shared client would have no way to validate.
  */
 public final class AuthzenAuthorizationService implements AuthorizationService {
+  private static final System.Logger LOG =
+      System.getLogger(AuthzenAuthorizationService.class.getName());
+
   private final HttpClient client;
   private final ObjectMapper mapper;
   private final BearerTokenSupplier tokenSupplier;
@@ -88,14 +91,62 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
     CachedDecision cached = cache.get(key);
     Instant now = clock.instant();
     if (cached != null && cached.expiresAt().isAfter(now)) {
+      LOG.log(
+          System.Logger.Level.INFO,
+          () -> describe(request) + ": " + verdict(cached.permitted()) + " from the cache");
       return new AuthorizationDecision(
           cached.permitted(), request.correlationId(), Map.of("cache", true));
     }
-    JsonNode response =
-        post(configuration.evaluationEndpoint(), request.correlationId(), body(request));
-    boolean decision = requiredDecision(response);
-    cache(key, decision, now);
-    return new AuthorizationDecision(decision, request.correlationId(), responseContext(response));
+    long started = System.nanoTime();
+    String outcome = "not decided";
+    try {
+      JsonNode response =
+          post(configuration.evaluationEndpoint(), request.correlationId(), body(request));
+      boolean decision = requiredDecision(response);
+      cache(key, decision, now);
+      outcome = verdict(decision);
+      return new AuthorizationDecision(
+          decision, request.correlationId(), responseContext(response));
+    } catch (RuntimeException | Error failure) {
+      outcome = "not decided (" + failure.getMessage() + ")";
+      throw failure;
+    } finally {
+      long millis = (System.nanoTime() - started) / 1_000_000;
+      String decided = outcome;
+      LOG.log(
+          System.Logger.Level.INFO,
+          () ->
+              describe(request)
+                  + ": "
+                  + decided
+                  + " by "
+                  + configuration.evaluationEndpoint()
+                  + " in "
+                  + millis
+                  + " ms");
+    }
+  }
+
+  /** Who asks to do what to which resource, and the audit correlation id, for a log line. */
+  private static String describe(AuthorizationRequest request) {
+    return "Authorization of "
+        + request.action().scope()
+        + " on "
+        + request.resource().type()
+        + " "
+        + request.resource().id()
+        + (request.resource().properties().isEmpty() ? "" : " " + request.resource().properties())
+        + " for actor "
+        + request.organization().actorId()
+        + " of tenant "
+        + request.organization().tenantId()
+        + " (correlation id "
+        + request.correlationId()
+        + ")";
+  }
+
+  private static String verdict(boolean permitted) {
+    return permitted ? "permitted" : "denied";
   }
 
   @Override
@@ -116,9 +167,27 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
     payload.put("subject", subject(first.organization()));
     payload.put("options", Map.of("evaluations_semantic", "execute_all"));
     payload.put("evaluations", immutable.stream().map(this::evaluationItem).toList());
+    long started = System.nanoTime();
     JsonNode response =
         post(configuration.evaluationsEndpoint(), first.correlationId(), payload)
             .get("evaluations");
+    long millis = (System.nanoTime() - started) / 1_000_000;
+    LOG.log(
+        System.Logger.Level.INFO,
+        () ->
+            "Authorization of "
+                + immutable.size()
+                + " requests in one batch for actor "
+                + first.organization().actorId()
+                + " of tenant "
+                + first.organization().tenantId()
+                + " (correlation id "
+                + first.correlationId()
+                + "): answered by "
+                + configuration.evaluationsEndpoint()
+                + " in "
+                + millis
+                + " ms");
     if (response == null || !response.isArray() || response.size() != immutable.size()) {
       throw unavailable("AuthZEN batch response did not contain one decision per request", null);
     }
@@ -133,7 +202,13 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
   }
 
   private JsonNode post(java.net.URI endpoint, UUID correlationId, Object payload) {
+    long started = System.nanoTime();
     String token = tokenSupplier.bearerToken();
+    long tokenMillis = (System.nanoTime() - started) / 1_000_000;
+    LOG.log(
+        System.Logger.Level.DEBUG,
+        () ->
+            "AuthZEN service token for correlation id " + correlationId + " in " + tokenMillis + " ms");
     if (token == null || token.isBlank()) {
       throw unavailable("AuthZEN bearer token is missing", null);
     }
