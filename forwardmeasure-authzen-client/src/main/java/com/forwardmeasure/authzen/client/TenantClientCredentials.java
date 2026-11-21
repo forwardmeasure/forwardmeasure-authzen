@@ -47,9 +47,13 @@ public final class TenantClientCredentials {
         endpoint,
         clientId,
         secret,
-        Duration.ofSeconds(30));
+        null);
   }
 
+  /**
+   * {@code timeout} bounds one token request, or is {@code null} for none (the request waits for
+   * the endpoint's answer).
+   */
   public TenantClientCredentials(
       HttpClient http,
       ObjectMapper mapper,
@@ -62,7 +66,7 @@ public final class TenantClientCredentials {
     this.endpoint = Objects.requireNonNull(endpoint, "endpoint");
     this.clientId = Objects.requireNonNull(clientId, "clientId");
     this.secret = Objects.requireNonNull(secret, "secret");
-    this.timeout = Objects.requireNonNull(timeout, "timeout");
+    this.timeout = timeout;
   }
 
   public String bearerToken(TenantId tenant) {
