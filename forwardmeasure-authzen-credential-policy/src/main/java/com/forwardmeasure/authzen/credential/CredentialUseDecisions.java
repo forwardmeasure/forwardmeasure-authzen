@@ -20,9 +20,10 @@ import com.forwardmeasure.authzen.AuthorizationUnavailableException;
 import java.util.List;
 
 /**
- * A source of credential-use decisions: the credential-use PDP over AuthZEN, or the in-process
- * {@link CredentialUseEvaluator} over the same policies. Enforcement points fail closed: a source
- * that cannot answer throws {@link AuthorizationUnavailableException}, never a permit.
+ * A source of credential-use decisions: the decision engine, each workflow's credentials/ ruleset
+ * (forwardmeasure-platform docs/credential-checks-on-fde-design-2026-11-21.md). Enforcement points
+ * fail closed: a source that cannot answer throws {@link AuthorizationUnavailableException}, never
+ * a permit.
  */
 public interface CredentialUseDecisions {
   /**

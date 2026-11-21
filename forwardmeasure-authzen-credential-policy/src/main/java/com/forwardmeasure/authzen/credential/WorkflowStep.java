@@ -40,7 +40,7 @@ public record WorkflowStep(
   private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
 
   public WorkflowStep {
-    if (workflowNamespace == null || !CredentialUsePolicy.NAME.matcher(workflowNamespace).matches())
+    if (workflowNamespace == null || !CredentialUseNames.NAME.matcher(workflowNamespace).matches())
       throw new IllegalArgumentException("Workflow namespace required, not " + workflowNamespace);
     if (workflowName == null || !workflowName.startsWith(workflowNamespace + "-"))
       throw new IllegalArgumentException(
@@ -49,7 +49,7 @@ public record WorkflowStep(
     Objects.requireNonNull(revisionId, "revisionId");
     if (definitionSha256 == null || !SHA256.matcher(definitionSha256).matches())
       throw new IllegalArgumentException("Exact definition digest required");
-    if (stepName == null || !CredentialUsePolicy.STEP_NAME.matcher(stepName).matches())
+    if (stepName == null || !CredentialUseNames.STEP_NAME.matcher(stepName).matches())
       throw new IllegalArgumentException("Step name required (never an index), not " + stepName);
     if (taskPath == null || !taskPath.startsWith("/") || taskPath.length() < 2)
       throw new IllegalArgumentException("Exact compiled task path required, not " + taskPath);

@@ -46,10 +46,10 @@ public record DestinationOperation(
 
   public DestinationOperation {
     Objects.requireNonNull(kind, "kind");
-    if (bundle == null || !CredentialUsePolicy.NAME.matcher(bundle).matches())
+    if (bundle == null || !CredentialUseNames.NAME.matcher(bundle).matches())
       throw new IllegalArgumentException("Operation bundle required, not " + bundle);
     // The policy's own validation of a document and operation reference applies here too.
-    new CredentialUsePolicy.Operation(bundle, document, operationId);
+    CredentialUseNames.requireOperation(bundle, document, operationId);
     if (documentSha256 == null || !SHA256.matcher(documentSha256).matches())
       throw new IllegalArgumentException("Pinned contract digest required for " + document);
     if (method == null || !method.matches("[A-Z]+"))
