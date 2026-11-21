@@ -208,7 +208,11 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
     LOG.log(
         System.Logger.Level.DEBUG,
         () ->
-            "AuthZEN service token for correlation id " + correlationId + " in " + tokenMillis + " ms");
+            "AuthZEN service token for correlation id "
+                + correlationId
+                + " in "
+                + tokenMillis
+                + " ms");
     if (token == null || token.isBlank()) {
       throw unavailable("AuthZEN bearer token is missing", null);
     }
