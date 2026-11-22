@@ -12,6 +12,7 @@ package com.forwardmeasure.authzen.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.AuthorizationService;
+import com.forwardmeasure.platform.retry.DependencyRetry;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -26,6 +27,14 @@ import java.time.Duration;
 public final class AuthzenAuthorizationFactory {
   private AuthzenAuthorizationFactory() {}
 
+  /**
+   * The adapter, opening each connection to Keycloak within the platform's connect timeout this
+   * process's environment gives ({@link DependencyRetry#configured()}); {@code requestTimeout}
+   * bounds one decision or token request.
+   *
+   * @throws com.forwardmeasure.platform.retry.RetrySettingRefused naming the variable, when a value
+   *     of the platform setting cannot be used
+   */
   public static AuthorizationService create(
       ObjectMapper mapper,
       URI issuer,
@@ -35,7 +44,35 @@ public final class AuthzenAuthorizationFactory {
       Duration decisionTtl,
       int maximumCacheEntries,
       String policyVersion) {
-    HttpClient client = HttpClient.newBuilder().connectTimeout(requestTimeout).build();
+    return create(
+        mapper,
+        issuer,
+        clientId,
+        clientSecret,
+        requestTimeout,
+        decisionTtl,
+        maximumCacheEntries,
+        policyVersion,
+        DependencyRetry.configured());
+  }
+
+  /**
+   * The adapter, opening each connection to Keycloak within {@code retry.connectTimeout()}; {@code
+   * requestTimeout} bounds one decision or token request. A decision Keycloak cannot give is
+   * refused as {@link com.forwardmeasure.authzen.AuthorizationUnavailableException}, which the
+   * caller answers as retryable.
+   */
+  public static AuthorizationService create(
+      ObjectMapper mapper,
+      URI issuer,
+      String clientId,
+      String clientSecret,
+      Duration requestTimeout,
+      Duration decisionTtl,
+      int maximumCacheEntries,
+      String policyVersion,
+      DependencyRetry retry) {
+    HttpClient client = httpClient(retry);
     String base = issuer.toString().replaceAll("/+$", "");
     var tokens =
         new OAuthClientCredentialsTokenSupplier(
@@ -56,5 +93,10 @@ public final class AuthzenAuthorizationFactory {
             decisionTtl,
             maximumCacheEntries,
             policyVersion));
+  }
+
+  /** An HTTP client that opens a connection within {@code retry.connectTimeout()}. */
+  static HttpClient httpClient(DependencyRetry retry) {
+    return HttpClient.newBuilder().connectTimeout(retry.connectTimeout()).build();
   }
 }

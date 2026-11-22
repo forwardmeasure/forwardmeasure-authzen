@@ -84,6 +84,11 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
     this.clock = Objects.requireNonNull(clock, "clock");
   }
 
+  /** The HTTP client the decisions are asked through. */
+  HttpClient httpClient() {
+    return client;
+  }
+
   @Override
   public AuthorizationDecision evaluate(AuthorizationRequest request) {
     Objects.requireNonNull(request, "request");
