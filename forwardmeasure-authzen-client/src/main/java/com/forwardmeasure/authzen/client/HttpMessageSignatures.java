@@ -147,6 +147,38 @@ public final class HttpMessageSignatures {
       Map<String, List<String>> headers,
       byte[] body,
       Function<String, PublicKey> trustedKeys) {
+    SignedHeaders signed = verifyHeaders(method, target, headers, trustedKeys);
+    try {
+      // Digest is computed over the exact bytes received, before JSON binding or decompression.
+      if (!MessageDigest.isEqual(
+          signed.contentDigest().getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+          digest(body).getBytes(java.nio.charset.StandardCharsets.US_ASCII)))
+        throw new SecurityException("Request body does not match its signed digest");
+    } catch (java.security.NoSuchAlgorithmException | RuntimeException failure) {
+      // A missing body among them; the message never carries the request's bytes.
+      if (failure instanceof SecurityException refused) throw refused;
+      throw new SecurityException("HTTP request signature was refused");
+    }
+    return signed.verified();
+  }
+
+  /**
+   * A request's signature, verified without its content: everything it covers but the content
+   * itself, and the content digest it signed ({@code sha-256=:...:}), which the content must match.
+   * Read the content through {@link #content} and act on nothing until it has been read to its end.
+   */
+  public record SignedHeaders(Verified verified, String contentDigest) {}
+
+  /**
+   * Verifies a request whose content is still to be read: the signature over every covered
+   * component, the content digest header included, but not yet the content. A refusal is a {@link
+   * SecurityException}, as for {@link #verify}.
+   */
+  public SignedHeaders verifyHeaders(
+      String method,
+      URI target,
+      Map<String, List<String>> headers,
+      Function<String, PublicKey> trustedKeys) {
     try {
       var normalized = normalize(headers);
       String signatureHeader = required(normalized, "signature"),
@@ -181,12 +213,9 @@ public final class HttpMessageSignatures {
           || nonce == null
           || !UUID.fromString(nonce).toString().equals(nonce))
         throw new SecurityException("Signature key and nonce required");
-      // Digest is computed over the exact bytes received, before JSON binding or decompression.
-      if (!MessageDigest.isEqual(
-          required(normalized, "content-digest")
-              .getBytes(java.nio.charset.StandardCharsets.US_ASCII),
-          digest(body).getBytes(java.nio.charset.StandardCharsets.US_ASCII)))
-        throw new SecurityException("Request body does not match its signed digest");
+      String contentDigest = required(normalized, "content-digest");
+      if (!contentDigest.matches("sha-256=:[A-Za-z0-9+/]{43}=:"))
+        throw new SecurityException("Content digest is not a SHA-256 digest");
       PublicKey key = trustedKeys.apply(keyId);
       requireKey(key);
       if (!base(method, target, normalized, metadata)
@@ -202,10 +231,123 @@ public final class HttpMessageSignatures {
                 }
               },
               signatures.get("sig1"))) throw new SecurityException("Request signature is invalid");
-      return new Verified(keyId, nonce, created, expires);
+      return new SignedHeaders(new Verified(keyId, nonce, created, expires), contentDigest);
     } catch (Exception failure) {
       // Parsing/verification errors can contain signed headers, including bearer credentials.
       throw new SecurityException("HTTP request signature was refused");
+    }
+  }
+
+  /**
+   * Whether a request's signature covers exactly this profile's components (what its
+   * Signature-Input names), so a receiver with more than one profile verifies it under its own.
+   * False for a request with no or a malformed Signature-Input.
+   */
+  public boolean covers(Map<String, List<String>> headers) {
+    try {
+      var input = normalize(headers).get("signature-input");
+      if (input == null || input.length() > 16384) return false;
+      var inputs = SignatureInputField.parse(input);
+      return inputs.keySet().equals(java.util.Set.of("sig1"))
+          && components.equals(inputs.get("sig1"));
+    } catch (Exception malformed) {
+      return false;
+    }
+  }
+
+  /**
+   * {@code body} as it is read, its SHA-256 taken on the way: at its end it fails with {@link
+   * SignedContentMismatchException} unless the content is what {@code contentDigest} signed.
+   * Nothing is held; act on nothing read from it until its end has been read.
+   */
+  public static SignedContentStream content(java.io.InputStream body, String contentDigest) {
+    return new SignedContentStream(body, contentDigest);
+  }
+
+  /** Content whose digest is checked against the signed one at its end. */
+  public static final class SignedContentStream extends java.io.FilterInputStream {
+    private final MessageDigest sha256;
+    private final String expected;
+    private long length;
+    private boolean ended;
+
+    SignedContentStream(java.io.InputStream body, String expected) {
+      super(Objects.requireNonNull(body, "body"));
+      this.expected = Objects.requireNonNull(expected, "expected");
+      try {
+        this.sha256 = MessageDigest.getInstance("SHA-256");
+      } catch (java.security.NoSuchAlgorithmException impossible) {
+        throw new IllegalStateException(impossible);
+      }
+    }
+
+    @Override
+    public int read() throws java.io.IOException {
+      int b = super.read();
+      if (b < 0) end();
+      else {
+        sha256.update((byte) b);
+        length++;
+      }
+      return b;
+    }
+
+    @Override
+    public int read(byte[] buffer, int offset, int count) throws java.io.IOException {
+      int read = super.read(buffer, offset, count);
+      if (read < 0) end();
+      else {
+        sha256.update(buffer, offset, read);
+        length += read;
+      }
+      return read;
+    }
+
+    @Override
+    public long skip(long n) throws java.io.IOException {
+      // Every byte is digested: a skip reads.
+      byte[] buffer = new byte[(int) Math.min(8192, Math.max(n, 0))];
+      long skipped = 0;
+      while (skipped < n) {
+        int read = read(buffer, 0, (int) Math.min(buffer.length, n - skipped));
+        if (read < 0) break;
+        skipped += read;
+      }
+      return skipped;
+    }
+
+    @Override
+    public boolean markSupported() {
+      return false;
+    }
+
+    /** The bytes read so far. */
+    public long length() {
+      return length;
+    }
+
+    /** Whether the end was read and the content matched. */
+    public boolean verified() {
+      return ended;
+    }
+
+    private void end() throws SignedContentMismatchException {
+      if (ended) return;
+      String actual = "sha-256=:" + Base64.getEncoder().encodeToString(sha256.digest()) + ":";
+      if (!MessageDigest.isEqual(
+          expected.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+          actual.getBytes(java.nio.charset.StandardCharsets.US_ASCII)))
+        throw new SignedContentMismatchException(length);
+      ended = true;
+    }
+  }
+
+  /** The content read is not the content the request's signature covers. */
+  public static final class SignedContentMismatchException extends java.io.IOException {
+    private static final long serialVersionUID = 1L;
+
+    public SignedContentMismatchException(long length) {
+      super("Request body (" + length + " bytes) does not match its signed digest");
     }
   }
 
