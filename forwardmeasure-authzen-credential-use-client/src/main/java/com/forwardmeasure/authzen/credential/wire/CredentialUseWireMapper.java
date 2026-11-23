@@ -16,7 +16,6 @@
  */
 package com.forwardmeasure.authzen.credential.wire;
 
-import com.forwardmeasure.authzen.credential.CredentialUseDecision;
 import com.forwardmeasure.authzen.credential.CredentialUseQuestion;
 import com.forwardmeasure.authzen.credential.DestinationOperation;
 import com.forwardmeasure.authzen.credential.WorkflowStep;
@@ -91,16 +90,4 @@ public interface CredentialUseWireMapper {
   @Mapping(target = "pathTemplate", source = "properties.pathTemplate")
   @Mapping(target = "queryParameters", source = "properties.queryParameters")
   DestinationOperation toOperation(DestinationOperationResource resource);
-
-  @Mapping(target = "decision", source = "decision.permitted")
-  @Mapping(target = "context.reason", source = "decision.reason")
-  @Mapping(target = "context.policyVersion", source = "policyVersion")
-  com.forwardmeasure.authzen.credential.api.model.CredentialUseDecision toWireDecision(
-      CredentialUseDecision decision, String policyVersion);
-
-  @Mapping(target = "permitted", source = "decision")
-  @Mapping(target = "reason", source = "context.reason")
-  @Mapping(target = "policyVersion", source = "context.policyVersion")
-  CredentialUseDecision toDecision(
-      com.forwardmeasure.authzen.credential.api.model.CredentialUseDecision decision);
 }

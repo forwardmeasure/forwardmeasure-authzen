@@ -45,6 +45,11 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
+        <!-- The platform's connect timeout (FORWARDMEASURE_DEPENDENCY_RETRY_CONNECT_TIMEOUT). -->
+        <dependency>
+            <groupId>com.forwardmeasure.platform</groupId>
+            <artifactId>forwardmeasure-platform-dependency-retry</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.forwardmeasure.authzen</groupId>
             <artifactId>forwardmeasure-authzen-testkit</artifactId>

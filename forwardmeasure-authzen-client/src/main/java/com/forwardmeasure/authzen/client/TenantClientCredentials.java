@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
 import com.forwardmeasure.platform.identifiers.Did;
 import com.forwardmeasure.platform.identifiers.TenantId;
+import com.forwardmeasure.platform.retry.DependencyRetry;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -40,16 +41,37 @@ public final class TenantClientCredentials {
   private final Map<TenantId, OAuthClientCredentialsTokenSupplier> scoped =
       new LinkedHashMap<>(16, 0.75f, true);
 
+  /**
+   * Tokens from {@code endpoint}, each connection opened within the platform's connect timeout this
+   * process's environment gives ({@link DependencyRetry#configured()}); a token request waits for
+   * the endpoint's answer.
+   *
+   * @throws com.forwardmeasure.platform.retry.RetrySettingRefused naming the variable, when a value
+   *     of the platform setting cannot be used
+   */
   public TenantClientCredentials(URI endpoint, String clientId, String secret) {
+    this(endpoint, clientId, secret, DependencyRetry.configured());
+  }
+
+  /**
+   * Tokens from {@code endpoint}, each connection opened within {@code retry.connectTimeout()}; a
+   * token request waits for the endpoint's answer.
+   */
+  public TenantClientCredentials(
+      URI endpoint, String clientId, String secret, DependencyRetry retry) {
     this(
-        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(),
+        HttpClient.newBuilder().connectTimeout(retry.connectTimeout()).build(),
         new ObjectMapper(),
         endpoint,
         clientId,
         secret,
-        Duration.ofSeconds(30));
+        null);
   }
 
+  /**
+   * {@code timeout} bounds one token request, or is {@code null} for none (the request waits for
+   * the endpoint's answer).
+   */
   public TenantClientCredentials(
       HttpClient http,
       ObjectMapper mapper,
@@ -62,7 +84,12 @@ public final class TenantClientCredentials {
     this.endpoint = Objects.requireNonNull(endpoint, "endpoint");
     this.clientId = Objects.requireNonNull(clientId, "clientId");
     this.secret = Objects.requireNonNull(secret, "secret");
-    this.timeout = Objects.requireNonNull(timeout, "timeout");
+    this.timeout = timeout;
+  }
+
+  /** The HTTP client the tokens are requested through. */
+  HttpClient httpClient() {
+    return http;
   }
 
   public String bearerToken(TenantId tenant) {

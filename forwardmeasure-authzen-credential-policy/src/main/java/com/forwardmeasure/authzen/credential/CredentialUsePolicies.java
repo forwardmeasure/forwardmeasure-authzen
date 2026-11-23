@@ -27,11 +27,17 @@ import java.util.Optional;
  * com.forwardmeasure.authzen.AuthorizationUnavailableException}.
  */
 public interface CredentialUsePolicies {
-  /** The version every decision is currently made under; it changes with any rule or alias. */
+  /**
+   * The version every decision is currently made under: it changes whenever a ruleset decided by
+   * gets a new active version, which drops every cached decision.
+   */
   String version();
 
-  /** The approved rules of the workflow with this full name; empty when no policy governs it. */
-  Optional<ApprovedPolicy> approved(String workflowName);
+  /**
+   * The approved grants of the workflow with this full name in the tenant; empty when no ruleset
+   * governs it.
+   */
+  Optional<ApprovedPolicy> approved(java.util.UUID tenantId, String workflowName);
 
   /**
    * One workflow's approved rules, one per step, credential, use and operation.

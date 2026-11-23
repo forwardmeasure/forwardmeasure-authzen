@@ -194,6 +194,51 @@ class OAuthTokenLifecycleTest {
   }
 
   @Test
+  void withNoTimeoutASlowTokenEndpointIsWaitedFor() throws Exception {
+    HttpServer slow = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    slow.createContext(
+        "/token",
+        exchange -> {
+          try {
+            Thread.sleep(3_000);
+          } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+          }
+          byte[] bytes =
+              "{\"access_token\":\"slow-fixture-token\",\"expires_in\":100}"
+                  .getBytes(StandardCharsets.UTF_8);
+          exchange.sendResponseHeaders(200, bytes.length);
+          exchange.getResponseBody().write(bytes);
+          exchange.close();
+        });
+    slow.start();
+    try {
+      var supplier =
+          new OAuthClientCredentialsTokenSupplier(
+              http,
+              new ObjectMapper(),
+              URI.create("http://127.0.0.1:" + slow.getAddress().getPort() + "/token"),
+              "fixture-client",
+              "fixture-secret",
+              null);
+      assertEquals("slow-fixture-token", supplier.bearerToken());
+    } finally {
+      slow.stop(0);
+    }
+  }
+
+  @Test
+  void aTimeoutThatIsSetMustBePositive() {
+    for (Duration invalid : new Duration[] {Duration.ZERO, Duration.ofSeconds(-1)}) {
+      assertThrows(
+          IllegalArgumentException.class,
+          () ->
+              new OAuthClientCredentialsTokenSupplier(
+                  http, new ObjectMapper(), endpoint, "fixture-client", "fixture-secret", invalid));
+    }
+  }
+
+  @Test
   void cancelledRefreshPreservesInterruptionAndDoesNotPoisonNextAttempt() {
     var supplier = supplier();
     Thread.currentThread().interrupt();

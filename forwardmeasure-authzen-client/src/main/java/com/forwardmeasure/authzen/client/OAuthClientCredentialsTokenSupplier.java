@@ -29,6 +29,12 @@ import java.util.Objects;
  * Cached OAuth 2 client-credentials token source for authenticating AuthZEN PDP calls. Ported
  * verbatim from forwardmeasure-openworkflow's real {@code OAuthClientCredentialsTokenSupplier}.
  */
+/**
+ * A {@code timeout} of {@code null} means the token request waits for the endpoint's answer, as
+ * OpenWorkflow's adapters do; only the HTTP client's connect timeout bounds opening a connection. A
+ * caller that passes a timeout bounds one attempt: its failure is reported as {@link
+ * AuthorizationUnavailableException}, which the caller answers as retryable.
+ */
 public final class OAuthClientCredentialsTokenSupplier implements BearerTokenSupplier {
   private final HttpClient client;
   private final ObjectMapper mapper;
@@ -87,7 +93,10 @@ public final class OAuthClientCredentialsTokenSupplier implements BearerTokenSup
     this.endpoint = Objects.requireNonNull(endpoint, "endpoint");
     this.clientId = requireText(clientId, "clientId");
     this.clientSecret = requireText(clientSecret, "clientSecret");
-    this.timeout = Objects.requireNonNull(timeout, "timeout");
+    if (timeout != null && (timeout.isZero() || timeout.isNegative())) {
+      throw new IllegalArgumentException("timeout must be positive when it is set");
+    }
+    this.timeout = timeout;
     this.clock = Objects.requireNonNull(clock, "clock");
   }
 
@@ -115,14 +124,13 @@ public final class OAuthClientCredentialsTokenSupplier implements BearerTokenSup
             + encode(clientSecret)
             + (scope == null ? "" : "&scope=" + encode(scope));
     try {
+      HttpRequest.Builder request =
+          HttpRequest.newBuilder(endpoint)
+              .header("Content-Type", "application/x-www-form-urlencoded")
+              .POST(HttpRequest.BodyPublishers.ofString(body));
+      if (timeout != null) request.timeout(timeout);
       HttpResponse<String> response =
-          client.send(
-              HttpRequest.newBuilder(endpoint)
-                  .timeout(timeout)
-                  .header("Content-Type", "application/x-www-form-urlencoded")
-                  .POST(HttpRequest.BodyPublishers.ofString(body))
-                  .build(),
-              HttpResponse.BodyHandlers.ofString());
+          client.send(request.build(), HttpResponse.BodyHandlers.ofString());
       if (response.statusCode() != 200) {
         throw unavailable("OAuth token endpoint returned HTTP " + response.statusCode(), null);
       }

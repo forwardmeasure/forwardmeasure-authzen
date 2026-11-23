@@ -24,87 +24,17 @@
     <artifactId>forwardmeasure-authzen-credential-use-client</artifactId>
     <name>ForwardMeasure AuthZEN :: Credential Use :: Client</name>
     <description>
-        The generated Apache HttpClient client of the credential-use PDP, and
-        AuthzenCredentialUseDecisions: the CredentialUseDecisions source an enforcement point or the
-        publisher asks over AuthZEN, failing closed on anything but a usable answer.
+        CredentialUseWire: a credential-use question as the AuthZEN access evaluation the
+        generated models define, which the decision engine's credentials/ rulesets read
+        (forwardmeasure-platform docs/credential-checks-on-fde-design-2026-11-21.md).
     </description>
     <dependencies>
-        <dependency><groupId>com.forwardmeasure.platform</groupId><artifactId>forwardmeasure-platform-api-contracts</artifactId><scope>provided</scope></dependency>
-        <dependency><groupId>com.forwardmeasure.authzen</groupId><artifactId>forwardmeasure-authzen-credential-use-api-specification</artifactId><scope>provided</scope></dependency>
         <dependency><groupId>com.forwardmeasure.authzen</groupId><artifactId>forwardmeasure-authzen-credential-use-models</artifactId></dependency>
         <dependency><groupId>com.forwardmeasure.authzen</groupId><artifactId>forwardmeasure-authzen-credential-policy</artifactId></dependency>
-        <!-- The client-credentials token supplier its callers authenticate with. -->
-        <dependency><groupId>com.forwardmeasure.authzen</groupId><artifactId>forwardmeasure-authzen-client</artifactId></dependency>
         <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-annotations</artifactId></dependency>
         <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
-        <dependency><groupId>com.fasterxml.jackson.datatype</groupId><artifactId>jackson-datatype-jsr310</artifactId></dependency>
-        <dependency><groupId>jakarta.annotation</groupId><artifactId>jakarta.annotation-api</artifactId></dependency>
-        <dependency><groupId>org.apache.httpcomponents.client5</groupId><artifactId>httpclient5</artifactId></dependency>
         <dependency><groupId>org.mapstruct</groupId><artifactId>mapstruct</artifactId></dependency>
         <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
     </dependencies>
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-dependency-plugin</artifactId>
-                <executions>
-                    <!-- The platform's shared apache-httpclient ApiClient only (not its model
-                         templates): it reads a bodiless response as an ApiException. -->
-                    <execution>
-                        <id>unpack-openapi-generator-templates</id>
-                        <phase>initialize</phase>
-                        <goals><goal>unpack</goal></goals>
-                        <configuration>
-                            <artifactItems>
-                                <artifactItem>
-                                    <groupId>com.forwardmeasure.platform</groupId>
-                                    <artifactId>forwardmeasure-platform-api-contracts</artifactId>
-                                    <type>jar</type>
-                                    <includes>META-INF/openapi-generator/java/libraries/apache-httpclient/**</includes>
-                                    <outputDirectory>${project.build.directory}/openapi-generator-templates</outputDirectory>
-                                </artifactItem>
-                            </artifactItems>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <groupId>org.openapitools</groupId>
-                <artifactId>openapi-generator-maven-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <id>generate-apache-client</id>
-                        <phase>generate-sources</phase>
-                        <goals><goal>generate</goal></goals>
-                        <configuration>
-                            <inputSpec>${project.basedir}/../forwardmeasure-authzen-credential-use-api-specification/src/main/resources/META-INF/openapi/authzen-credential-use.openapi.yaml</inputSpec>
-                            <generatorName>java</generatorName>
-                            <library>apache-httpclient</library>
-                            <templateDirectory>${project.build.directory}/openapi-generator-templates/META-INF/openapi-generator/java</templateDirectory>
-                            <apiPackage>com.forwardmeasure.authzen.credential.client.api</apiPackage>
-                            <modelPackage>com.forwardmeasure.authzen.credential.api.model</modelPackage>
-                            <invokerPackage>com.forwardmeasure.authzen.credential.client</invokerPackage>
-                            <generateApis>true</generateApis>
-                            <generateModels>false</generateModels>
-                            <generateApiTests>false</generateApiTests>
-                            <generateModelTests>false</generateModelTests>
-                            <generateApiDocumentation>false</generateApiDocumentation>
-                            <generateModelDocumentation>false</generateModelDocumentation>
-                            <skipValidateSpec>false</skipValidateSpec>
-                            <configOptions>
-                                <disallowAdditionalPropertiesIfNotPresent>true</disallowAdditionalPropertiesIfNotPresent>
-                                <hideGenerationTimestamp>true</hideGenerationTimestamp>
-                                <openApiNullable>false</openApiNullable>
-                                <serializationLibrary>jackson</serializationLibrary>
-                                <useJakartaEe>true</useJakartaEe>
-                                <useRuntimeException>true</useRuntimeException>
-                            </configOptions>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
-    </build>
 </project>

@@ -71,18 +71,9 @@
     <module>forwardmeasure-authzen-api</module>
     <module>forwardmeasure-authzen-client</module>
     <module>forwardmeasure-authzen-credential-policy</module>
-    <module>forwardmeasure-authzen-credential-policies</module>
     <module>forwardmeasure-authzen-credential-use-api-specification</module>
     <module>forwardmeasure-authzen-credential-use-models</module>
     <module>forwardmeasure-authzen-credential-use-client</module>
-    <module>forwardmeasure-authzen-credential-pdp-jaxrs</module>
-    <module>forwardmeasure-authzen-credential-pdp-testkit</module>
-    <module>parents/quarkus</module>
-    <module>parents/spring</module>
-    <module>parents/micronaut</module>
-    <module>forwardmeasure-authzen-credential-pdp-quarkus</module>
-    <module>forwardmeasure-authzen-credential-pdp-spring</module>
-    <module>forwardmeasure-authzen-credential-pdp-micronaut</module>
     <module>forwardmeasure-authzen-testkit</module>
   </modules>
 
@@ -139,11 +130,6 @@
       </dependency>
       <dependency>
         <groupId>com.forwardmeasure.authzen</groupId>
-        <artifactId>forwardmeasure-authzen-credential-policies</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.forwardmeasure.authzen</groupId>
         <artifactId>forwardmeasure-authzen-credential-use-api-specification</artifactId>
         <version>${project.version}</version>
       </dependency>
@@ -155,16 +141,6 @@
       <dependency>
         <groupId>com.forwardmeasure.authzen</groupId>
         <artifactId>forwardmeasure-authzen-credential-use-client</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.forwardmeasure.authzen</groupId>
-        <artifactId>forwardmeasure-authzen-credential-pdp-jaxrs</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.forwardmeasure.authzen</groupId>
-        <artifactId>forwardmeasure-authzen-credential-pdp-testkit</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

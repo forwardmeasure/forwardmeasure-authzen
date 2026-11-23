@@ -64,6 +64,30 @@ class HttpMessageSignaturesTest {
   }
 
   @Test
+  void verifiesTheCompleteSignedKeyIdentifier() {
+    var verifier = profile(NOW, "effect-v1");
+    String keyId = "key-".repeat(5000) + "last";
+    var headers = new LinkedHashMap<String, List<String>>();
+    headers.put("Authorization", List.of("Bearer test-secret"));
+    headers.put("X-Execution", List.of("execution-1"));
+    verifier
+        .sign("POST", TARGET, headers, BODY, keyId, key.getPrivate())
+        .forEach((name, value) -> headers.put(name, List.of(value)));
+    org.junit.jupiter.api.Assertions.assertTrue(verifier.covers(headers));
+    var verified =
+        verifier.verify(
+            "POST",
+            TARGET,
+            headers,
+            BODY,
+            requested -> keyId.equals(requested) ? key.getPublic() : null);
+    assertEquals(keyId, verified.keyId());
+    assertThrows(
+        SecurityException.class,
+        () -> verifier.verify("POST", TARGET, headers, BODY, ignored -> anotherKey.getPublic()));
+  }
+
+  @Test
   void checksExactBytesMethodDestinationIdentityAndBearer() {
     var verifier = profile(NOW, "effect-v1");
     var headers = signed();
