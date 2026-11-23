@@ -183,8 +183,6 @@ public final class HttpMessageSignatures {
       var normalized = normalize(headers);
       String signatureHeader = required(normalized, "signature"),
           inputHeader = required(normalized, "signature-input");
-      if (signatureHeader.length() > 16384 || inputHeader.length() > 16384)
-        throw new SecurityException("Signature fields exceed the supported size");
       var signatures = SignatureField.parse(signatureHeader);
       var inputs = SignatureInputField.parse(inputHeader);
       if (!signatures.keySet().equals(java.util.Set.of("sig1"))
@@ -246,7 +244,7 @@ public final class HttpMessageSignatures {
   public boolean covers(Map<String, List<String>> headers) {
     try {
       var input = normalize(headers).get("signature-input");
-      if (input == null || input.length() > 16384) return false;
+      if (input == null) return false;
       var inputs = SignatureInputField.parse(input);
       return inputs.keySet().equals(java.util.Set.of("sig1"))
           && components.equals(inputs.get("sig1"));

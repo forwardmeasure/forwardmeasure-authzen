@@ -33,6 +33,37 @@ class OpenApiNullabilityTest {
   private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
   @Test
+  void evaluationSizesFollowTheNamedResources() throws Exception {
+    try (InputStream in =
+        OpenApiNullabilityTest.class.getResourceAsStream(
+            "/META-INF/openapi/authzen-credential-use.openapi.yaml")) {
+      var schemas = YAML.readTree(in).required("components").required("schemas");
+      var collectionLimits = schemas.findValues("maxItems");
+      assertEquals(List.of(), collectionLimits);
+      var lengths = schemas.findValues("maxLength").stream().map(node -> node.asInt()).toList();
+      assertEquals(List.of(253, 253), lengths);
+      for (String name : List.of("CredentialUseActionProperties", "SandboxCredentialScope")) {
+        assertEquals(
+            253,
+            schemas
+                .required(name)
+                .required("properties")
+                .required("credential")
+                .required("maxLength")
+                .asInt());
+      }
+      assertEquals(
+          "^[0-9a-f]{64}$",
+          schemas
+              .required("WorkflowStepProperties")
+              .required("properties")
+              .required("definition_sha256")
+              .required("pattern")
+              .asText());
+    }
+  }
+
+  @Test
   void keepsTheNullRule() throws Exception {
     String file = "/META-INF/openapi/authzen-credential-use.openapi.yaml";
     try (InputStream in = OpenApiNullabilityTest.class.getResourceAsStream(file)) {
