@@ -102,6 +102,21 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
       return new AuthorizationDecision(
           cached.permitted(), request.correlationId(), Map.of("cache", true));
     }
+    return decide(request, key, now);
+  }
+
+  /**
+   * Asks the authorization server, never the cache: for a check whose answer must reflect the
+   * grants at this moment, such as the two checks that bracket a read's consistent snapshot. The
+   * fresh decision also replaces any cached one, so later cached checks see it.
+   */
+  @Override
+  public AuthorizationDecision evaluateFresh(AuthorizationRequest request) {
+    Objects.requireNonNull(request, "request");
+    return decide(request, CacheKey.from(request, configuration.policyVersion()), clock.instant());
+  }
+
+  private AuthorizationDecision decide(AuthorizationRequest request, CacheKey key, Instant now) {
     long started = System.nanoTime();
     String outcome = "not decided";
     try {
