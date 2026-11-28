@@ -29,6 +29,17 @@ public interface AuthorizationService {
 
   List<AuthorizationDecision> evaluateBatch(List<AuthorizationRequest> requests);
 
+  /**
+   * The decision as the authorization server makes it now, never served from a cache: for checks
+   * whose answer must reflect the grants at this moment, such as the two checks that bracket a
+   * read's consistent snapshot. An implementation that caches {@link #evaluate} must override this
+   * to bypass its cache; one that never caches can rely on this default. A wrapper must delegate
+   * this method, not {@link #evaluate}.
+   */
+  default AuthorizationDecision evaluateFresh(AuthorizationRequest request) {
+    return evaluate(request);
+  }
+
   default void requireAuthorized(AuthorizationRequest request) {
     AuthorizationDecision decision = evaluate(request);
     if (!decision.permitted()) {
