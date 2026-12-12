@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * The enforcement point's decision cache: decisions per workflow revision, step, credential, use
@@ -45,7 +46,7 @@ public final class CachingCredentialUseDecisions implements CredentialUseDecisio
   private final Clock clock;
   private final CredentialUsePolicies versions;
   private final Duration versionCheckInterval;
-  private final Object versionLock = new Object();
+  private final ReentrantLock versionLock = new ReentrantLock();
   private String knownVersion = "";
   private Instant versionCheckedAt = Instant.MIN;
   private final ConcurrentHashMap<CredentialUseQuestion, Cached> cache = new ConcurrentHashMap<>();
@@ -82,7 +83,8 @@ public final class CachingCredentialUseDecisions implements CredentialUseDecisio
 
   /** Drops every cached decision when the policy version changed since it was last read. */
   private void checkVersion(Instant now) {
-    synchronized (versionLock) {
+    versionLock.lock();
+    try {
       if (now.isBefore(versionCheckedAt.plus(versionCheckInterval))) return;
       String current;
       try {
@@ -100,6 +102,8 @@ public final class CachingCredentialUseDecisions implements CredentialUseDecisio
         knownVersion = current;
       }
       versionCheckedAt = now;
+    } finally {
+      versionLock.unlock();
     }
   }
 

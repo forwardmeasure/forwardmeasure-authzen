@@ -16,6 +16,7 @@
  */
 package com.forwardmeasure.authzen;
 
+import com.forwardmeasure.platform.typeddata.PassThrough;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -44,7 +45,8 @@ public record AuthorizationRequest(
     AuthorizationResource resource,
     Action action,
     UUID correlationId,
-    Map<String, Object> context) {
+    @PassThrough("Additional evaluation context supplied by the calling product to its policy")
+        Map<String, Object> context) {
   public AuthorizationRequest {
     Objects.requireNonNull(organization, "organization");
     Objects.requireNonNull(resource, "resource");

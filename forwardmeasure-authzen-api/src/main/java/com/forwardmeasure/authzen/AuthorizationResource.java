@@ -16,6 +16,7 @@
  */
 package com.forwardmeasure.authzen;
 
+import com.forwardmeasure.platform.typeddata.PassThrough;
 import java.util.Map;
 import java.util.Objects;
 
@@ -27,7 +28,11 @@ import java.util.Objects;
  * they're domain vocabulary, not shared transport - so this shared type carries only the
  * constructor they all already called.
  */
-public record AuthorizationResource(String type, String id, Map<String, Object> properties) {
+public record AuthorizationResource(
+    String type,
+    String id,
+    @PassThrough("Product-specific resource attributes evaluated by the authorization policy")
+        Map<String, Object> properties) {
   public AuthorizationResource {
     type = requireText(type, "type");
     id = requireText(id, "id");

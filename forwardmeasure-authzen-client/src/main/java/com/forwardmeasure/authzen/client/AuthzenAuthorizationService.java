@@ -23,8 +23,10 @@ import com.forwardmeasure.authzen.Action;
 import com.forwardmeasure.authzen.ActiveOrganization;
 import com.forwardmeasure.authzen.AuthorizationDecision;
 import com.forwardmeasure.authzen.AuthorizationRequest;
+import com.forwardmeasure.authzen.AuthorizationResource;
 import com.forwardmeasure.authzen.AuthorizationService;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
+import com.forwardmeasure.platform.typeddata.PassThrough;
 import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -355,9 +357,11 @@ public final class AuthzenAuthorizationService implements AuthorizationService {
 
   private record CacheKey(
       ActiveOrganization organization,
-      Object resource,
-      Object action,
-      Object context,
+      AuthorizationResource resource,
+      Action action,
+      @PassThrough(
+              "The complete product-specific evaluation context participates in cache equality")
+          Map<String, Object> context,
       String policyVersion) {
     static CacheKey from(AuthorizationRequest request, String policyVersion) {
       return new CacheKey(

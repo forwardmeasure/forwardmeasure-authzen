@@ -36,6 +36,10 @@
         factory, rather than this module knowing any product's config namespace.
     </description>
     <dependencies>
+    <dependency>
+      <groupId>com.forwardmeasure.platform</groupId>
+      <artifactId>forwardmeasure-platform-typed-data</artifactId>
+    </dependency>
         <dependency><groupId>com.authlete</groupId><artifactId>http-message-signatures</artifactId></dependency>
         <dependency>
             <groupId>com.forwardmeasure.authzen</groupId>

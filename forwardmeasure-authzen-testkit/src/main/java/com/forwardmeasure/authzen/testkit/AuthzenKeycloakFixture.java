@@ -18,6 +18,7 @@ package com.forwardmeasure.authzen.testkit;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.forwardmeasure.platform.typeddata.PassThrough;
 import com.forwardmeasure.testcontainers.keycloak.KeycloakTestContainer;
 import java.io.IOException;
 import java.io.InputStream;
@@ -1197,5 +1198,8 @@ public final class AuthzenKeycloakFixture implements AutoCloseable {
     }
   }
 
-  private record Response(int status, JsonNode body, Optional<String> location) {}
+  private record Response(
+      int status,
+      @PassThrough("The endpoint-specific Keycloak Admin API response body") JsonNode body,
+      Optional<String> location) {}
 }

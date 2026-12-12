@@ -75,6 +75,7 @@
     <module>forwardmeasure-authzen-credential-use-models</module>
     <module>forwardmeasure-authzen-credential-use-client</module>
     <module>forwardmeasure-authzen-testkit</module>
+    <module>forwardmeasure-authzen-architecture-tests</module>
   </modules>
 
   <dependencyManagement>
