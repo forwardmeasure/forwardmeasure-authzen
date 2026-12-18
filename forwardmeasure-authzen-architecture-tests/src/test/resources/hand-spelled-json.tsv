@@ -1,0 +1,18 @@
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements. See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License. You may obtain a copy of the License at
+#     https://www.apache.org/licenses/LICENSE-2.0
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# file, kind, the member names it spells, why it spells them
+forwardmeasure-authzen-client/src/main/java/com/forwardmeasure/authzen/client/AuthzenAuthorizationService.java	external	action active_organization_id cache context decision evaluations evaluations_semantic id name options organization_id organization_roles policy_version properties resource roles subject tenant_id type	the AuthZEN evaluation request; the context and property names in it are the attributes our Keycloak policies read
+forwardmeasure-authzen-client/src/main/java/com/forwardmeasure/authzen/client/OAuthClientCredentialsTokenSupplier.java	external	access_token expires_in	OAuth 2 access_token and expires_in
+forwardmeasure-authzen-client/src/main/java/com/forwardmeasure/authzen/client/TenantClientCredentials.java	external	forwardmeasure.tenant-did organization	Keycloak's organization claim
+forwardmeasure-authzen-testkit/src/main/java/com/forwardmeasure/authzen/testkit/AuthzenKeycloakFixture.java	external	_id access.token.claim alias attributes clientAuthenticatorType clientId config credentials decisionStrategy defaultClientScopes directAccessGrantsEnabled email emailVerified enabled firstName forwardmeasure.tenant-did id id.token.claim included.custom.audience lastName logic name ownerManagedAccess pattern policies protocol protocolMapper publicClient requiredActions resources role scopes secret serviceAccountsEnabled standardFlowEnabled targetClaim targetContextAttributes temporary type uris username value	test support: Keycloak's Admin REST API
