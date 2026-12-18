@@ -84,6 +84,10 @@
                         <configuration>
                             <inputSpec>${project.basedir}/../forwardmeasure-authzen-credential-use-api-specification/src/main/resources/META-INF/openapi/authzen-credential-use.openapi.yaml</inputSpec>
                             <generatorName>jaxrs-spec</generatorName>
+                            <typeMappings>
+                                <typeMapping>AnyType=com.fasterxml.jackson.databind.JsonNode</typeMapping>
+                                <typeMapping>object=com.fasterxml.jackson.databind.JsonNode</typeMapping>
+                            </typeMappings>
                             <templateDirectory>${project.build.directory}/openapi-generator-templates/META-INF/openapi-generator/jaxrs-spec</templateDirectory>
                             <apiPackage>com.forwardmeasure.authzen.credential.api.server</apiPackage>
                             <modelPackage>com.forwardmeasure.authzen.credential.api.model</modelPackage>
