@@ -17,6 +17,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
 import com.forwardmeasure.authzen.testkit.AuthzenKeycloakFixture;
+import com.forwardmeasure.platform.api.JsonTrees;
 import com.forwardmeasure.platform.identifiers.Did;
 import com.forwardmeasure.platform.identifiers.TenantId;
 import java.net.URI;
@@ -28,7 +29,7 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 
 class TenantClientCredentialsKeycloakIntegrationTest {
-  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final ObjectMapper JSON = JsonTrees.mapper();
 
   @Test
   void concurrentCallsSelectExactlyTheirTenantAndNeverFallBackForANonMember() throws Exception {

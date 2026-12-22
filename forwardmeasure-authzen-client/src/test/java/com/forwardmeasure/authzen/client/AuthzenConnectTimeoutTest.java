@@ -12,7 +12,7 @@ package com.forwardmeasure.authzen.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.forwardmeasure.platform.api.JsonTrees;
 import com.forwardmeasure.platform.retry.DependencyRetry;
 import java.net.URI;
 import java.time.Duration;
@@ -35,7 +35,7 @@ class AuthzenConnectTimeoutTest {
     var unset =
         (AuthzenAuthorizationService)
             AuthzenAuthorizationFactory.create(
-                new ObjectMapper(),
+                JsonTrees.mapper(),
                 ISSUER,
                 "client",
                 "secret",
@@ -48,7 +48,7 @@ class AuthzenConnectTimeoutTest {
     var set =
         (AuthzenAuthorizationService)
             AuthzenAuthorizationFactory.create(
-                new ObjectMapper(),
+                JsonTrees.mapper(),
                 ISSUER,
                 "client",
                 "secret",

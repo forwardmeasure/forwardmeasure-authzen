@@ -28,6 +28,7 @@ import com.forwardmeasure.authzen.ActiveOrganization;
 import com.forwardmeasure.authzen.AuthorizationRequest;
 import com.forwardmeasure.authzen.AuthorizationResource;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
+import com.forwardmeasure.platform.api.JsonTrees;
 import com.forwardmeasure.platform.identifiers.TenantId;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -54,7 +55,7 @@ import org.junit.jupiter.api.Test;
  * {@code String} action (no {@code AuthorizationAction} enum here).
  */
 class AuthzenAuthorizationServiceTest {
-  private final ObjectMapper mapper = new ObjectMapper();
+  private final ObjectMapper mapper = JsonTrees.mapper();
   private final AtomicInteger calls = new AtomicInteger();
   private final AtomicReference<String> response = new AtomicReference<>("{\"decision\":true}");
   private final AtomicReference<Integer> status = new AtomicReference<>(200);

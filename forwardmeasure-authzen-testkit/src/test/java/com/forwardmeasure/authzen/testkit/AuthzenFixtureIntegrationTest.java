@@ -27,6 +27,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.ActiveOrganization;
 import com.forwardmeasure.authzen.KeycloakOrganizationClaims;
+import com.forwardmeasure.platform.api.JsonTrees;
 import com.forwardmeasure.platform.identifiers.Did;
 import com.forwardmeasure.platform.identifiers.TenantId;
 import java.net.URI;
@@ -43,7 +44,7 @@ import org.testcontainers.containers.Network;
 
 @org.junit.jupiter.api.parallel.ResourceLock("java.net.ProxySelector.default")
 class AuthzenFixtureIntegrationTest {
-  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final ObjectMapper JSON = JsonTrees.mapper();
 
   @Test
   @Timeout(120)

@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
+import com.forwardmeasure.platform.api.JsonTrees;
 import com.forwardmeasure.platform.identifiers.Did;
 import com.forwardmeasure.platform.identifiers.TenantId;
 import com.sun.net.httpserver.HttpServer;
@@ -28,7 +29,7 @@ import org.junit.jupiter.api.Test;
 class TenantClientCredentialsClaimsTest {
   @Test
   void rejectsMalformedMultiTenantAndWrongTenantScopedResponses() throws Exception {
-    ObjectMapper json = new ObjectMapper();
+    ObjectMapper json = JsonTrees.mapper();
     var requested = Map.of("forwardmeasure.tenant-did", List.of("did:web:a.example.test"));
     var other = Map.of("forwardmeasure.tenant-did", List.of("did:web:b.example.test"));
     String discovery = jwt(json, Map.of("organization", Map.of("a", requested)));

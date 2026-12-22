@@ -18,6 +18,7 @@ package com.forwardmeasure.authzen.testkit;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.forwardmeasure.platform.api.JsonTrees;
 import com.forwardmeasure.platform.typeddata.PassThrough;
 import com.forwardmeasure.testcontainers.keycloak.KeycloakTestContainer;
 import java.io.IOException;
@@ -88,7 +89,7 @@ public final class AuthzenKeycloakFixture implements AutoCloseable {
   private final KeycloakTestContainer container;
   private final HttpClient http =
       HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build();
-  private final ObjectMapper mapper = new ObjectMapper();
+  private final ObjectMapper mapper = JsonTrees.mapper();
   private volatile String adminToken;
   private volatile long adminTokenExpiresAtNanos;
   private volatile String clientUuid;

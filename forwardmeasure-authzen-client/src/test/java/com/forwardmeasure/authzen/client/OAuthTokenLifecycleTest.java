@@ -21,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
+import com.forwardmeasure.platform.api.JsonTrees;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -145,7 +145,7 @@ class OAuthTokenLifecycleTest {
     var supplier =
         new OAuthClientCredentialsTokenSupplier(
             http,
-            new ObjectMapper(),
+            JsonTrees.mapper(),
             endpoint,
             "worker+east & west",
             "fixture=secret+&%",
@@ -216,7 +216,7 @@ class OAuthTokenLifecycleTest {
       var supplier =
           new OAuthClientCredentialsTokenSupplier(
               http,
-              new ObjectMapper(),
+              JsonTrees.mapper(),
               URI.create("http://127.0.0.1:" + slow.getAddress().getPort() + "/token"),
               "fixture-client",
               "fixture-secret",
@@ -234,7 +234,7 @@ class OAuthTokenLifecycleTest {
           IllegalArgumentException.class,
           () ->
               new OAuthClientCredentialsTokenSupplier(
-                  http, new ObjectMapper(), endpoint, "fixture-client", "fixture-secret", invalid));
+                  http, JsonTrees.mapper(), endpoint, "fixture-client", "fixture-secret", invalid));
     }
   }
 
@@ -254,7 +254,7 @@ class OAuthTokenLifecycleTest {
   private OAuthClientCredentialsTokenSupplier supplier() {
     return new OAuthClientCredentialsTokenSupplier(
         http,
-        new ObjectMapper(),
+        JsonTrees.mapper(),
         endpoint,
         "fixture-client",
         "fixture-secret",

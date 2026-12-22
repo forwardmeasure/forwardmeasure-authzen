@@ -18,7 +18,7 @@ package com.forwardmeasure.authzen.client;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.forwardmeasure.platform.api.JsonTrees;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -71,7 +71,7 @@ class AuthorizationConfigurationTest {
             () ->
                 new OAuthClientCredentialsTokenSupplier(
                     http,
-                    new ObjectMapper(),
+                    JsonTrees.mapper(),
                     ENDPOINT,
                     invalid,
                     "fixture-secret",
@@ -81,7 +81,7 @@ class AuthorizationConfigurationTest {
             () ->
                 new OAuthClientCredentialsTokenSupplier(
                     http,
-                    new ObjectMapper(),
+                    JsonTrees.mapper(),
                     ENDPOINT,
                     "fixture-client",
                     invalid,

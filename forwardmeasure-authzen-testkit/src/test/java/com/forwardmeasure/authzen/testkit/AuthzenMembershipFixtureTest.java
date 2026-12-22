@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.forwardmeasure.platform.api.JsonTrees;
 import com.forwardmeasure.platform.identifiers.Did;
 import com.forwardmeasure.platform.identifiers.TenantId;
 import java.net.http.HttpClient;
@@ -37,7 +38,7 @@ import org.junit.jupiter.api.Timeout;
 
 @org.junit.jupiter.api.parallel.ResourceLock("java.net.ProxySelector.default")
 class AuthzenMembershipFixtureTest {
-  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final ObjectMapper JSON = JsonTrees.mapper();
 
   @Test
   @Timeout(120)

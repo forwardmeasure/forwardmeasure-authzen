@@ -38,6 +38,7 @@
         this is what forwardmeasure-authzen-client's own real Keycloak integration test is built on.
     </description>
     <dependencies>
+    <dependency><groupId>com.forwardmeasure.platform</groupId><artifactId>forwardmeasure-platform-api-contracts</artifactId></dependency>
     <dependency>
       <groupId>com.forwardmeasure.platform</groupId>
       <artifactId>forwardmeasure-platform-typed-data</artifactId>

@@ -30,6 +30,7 @@ import com.forwardmeasure.authzen.AuthorizationResource;
 import com.forwardmeasure.authzen.AuthorizationService;
 import com.forwardmeasure.authzen.KeycloakOrganizationClaims;
 import com.forwardmeasure.authzen.testkit.AuthzenKeycloakFixture;
+import com.forwardmeasure.platform.api.JsonTrees;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
@@ -63,7 +64,7 @@ class AuthzenAuthorizationServiceKeycloakIntegrationTest {
   private static final Action GRANTED_SCOPE = TestAction.READ;
   private static final Action UNGRANTED_SCOPE = TestAction.DELETE;
 
-  private static final ObjectMapper MAPPER = new ObjectMapper();
+  private static final ObjectMapper MAPPER = JsonTrees.mapper();
 
   /** A minimal, real {@link Action} implementor - the shape every product's own enum matches. */
   private enum TestAction implements Action {

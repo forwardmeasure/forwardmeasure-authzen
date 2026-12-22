@@ -13,6 +13,7 @@ package com.forwardmeasure.authzen.client;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
+import com.forwardmeasure.platform.api.JsonTrees;
 import com.forwardmeasure.platform.identifiers.Did;
 import com.forwardmeasure.platform.identifiers.TenantId;
 import com.forwardmeasure.platform.retry.DependencyRetry;
@@ -61,7 +62,7 @@ public final class TenantClientCredentials {
       URI endpoint, String clientId, String secret, DependencyRetry retry) {
     this(
         HttpClient.newBuilder().connectTimeout(retry.connectTimeout()).build(),
-        new ObjectMapper(),
+        JsonTrees.mapper(),
         endpoint,
         clientId,
         secret,
