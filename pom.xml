@@ -28,7 +28,7 @@
   <description>
     Shared, product-neutral AuthZEN authorization contract and Keycloak AuthZEN PDP client -
     extracted 2026-09-14 from forwardmeasure-openworkflow's own real openworkflow-authorization-*
-    modules (the origin), once forwardmeasure-entity-intelligence's own verbatim port of that same
+    modules (the origin), once downstream consumers migrate from duplicated copies of that same
     code and forwardmeasure-data-streaming's own about-to-be-third-copy made clear this was
     accumulated duplication, not a deliberate per-product design. Every product keeps its own
     AuthorizationAction/AuthorizationResource domain vocabulary locally (genuinely product-specific);
@@ -63,7 +63,7 @@
     <!-- Project release identity is local for Maven CI-friendly reactor parent resolution. -->
     <revision>1.1.0</revision>
     <!-- forwardmeasure.jpa.version is not redeclared here - already a real, inherited property
-         from our own parent, forwardmeasure-platform (confirmed by reading that pom directly, not
+         from our own parent, forwardmeasure-java-parent (confirmed by reading that pom directly, not
          assumed after redeclaring it here was flagged as pointless duplication). -->
   </properties>
 
@@ -97,7 +97,7 @@
                 <scope>import</scope>
             </dependency>
       <!-- forwardmeasure-jpa-tenancy (ActiveOrganization's own TenantId) has no version managed
-           by forwardmeasure-platform, unlike this repo's own artifacts below - real BOM import,
+           by forwardmeasure-java-parent, unlike this repo's own artifacts below - real BOM import,
            mirroring forwardmeasure-openworkflow's own root pom exactly (confirmed by reading it,
            not guessed): a first build attempt without this failed with a real Maven
            "dependencies.dependency.version ... is missing" error, the same lesson
