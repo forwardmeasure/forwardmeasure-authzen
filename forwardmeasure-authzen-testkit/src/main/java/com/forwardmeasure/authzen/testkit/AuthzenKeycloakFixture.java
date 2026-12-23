@@ -22,7 +22,6 @@ import com.forwardmeasure.platform.api.JsonTrees;
 import com.forwardmeasure.platform.typeddata.PassThrough;
 import com.forwardmeasure.testcontainers.keycloak.KeycloakTestContainer;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -1177,26 +1176,15 @@ public final class AuthzenKeycloakFixture implements AutoCloseable {
   }
 
   private static String requiredText(JsonNode node, String field) {
-    String value = node.path(field).asText();
-    if (value.isBlank()) {
-      throw new IllegalStateException("Keycloak response is missing " + field);
-    }
-    return value;
+    return KeycloakFixtureSupport.requiredText(node, field);
   }
 
   private static String lastPathSegment(String uri) {
-    return uri.substring(uri.lastIndexOf('/') + 1);
+    return KeycloakFixtureSupport.lastPathSegment(uri);
   }
 
   private static String realmJson() {
-    try (InputStream stream = AuthzenKeycloakFixture.class.getResourceAsStream(REALM_RESOURCE)) {
-      if (stream == null) {
-        throw new IllegalStateException("Missing " + REALM_RESOURCE);
-      }
-      return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-    } catch (IOException failure) {
-      throw new UncheckedIOException("Unable to load " + REALM_RESOURCE, failure);
-    }
+    return KeycloakFixtureSupport.loadRealmJson(AuthzenKeycloakFixture.class, REALM_RESOURCE);
   }
 
   private record Response(
