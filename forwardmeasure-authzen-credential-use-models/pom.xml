@@ -32,7 +32,7 @@
         <!-- Orders the document and the platform's templates before generation; nothing of either
              is compiled in. -->
         <dependency><groupId>com.forwardmeasure.authzen</groupId><artifactId>forwardmeasure-authzen-credential-use-api-specification</artifactId><scope>provided</scope></dependency>
-        <dependency><groupId>com.forwardmeasure.platform</groupId><artifactId>forwardmeasure-platform-api-contracts</artifactId></dependency>
+        <dependency><groupId>com.forwardmeasure.core</groupId><artifactId>forwardmeasure-core-api-contracts</artifactId></dependency>
         <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-annotations</artifactId></dependency>
         <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
         <dependency><groupId>jakarta.annotation</groupId><artifactId>jakarta.annotation-api</artifactId></dependency>
@@ -62,8 +62,8 @@
                         <configuration>
                             <artifactItems>
                                 <artifactItem>
-                                    <groupId>com.forwardmeasure.platform</groupId>
-                                    <artifactId>forwardmeasure-platform-api-contracts</artifactId>
+                                    <groupId>com.forwardmeasure.core</groupId>
+                                    <artifactId>forwardmeasure-core-api-contracts</artifactId>
                                     <type>jar</type>
                                     <includes>META-INF/openapi-generator/**</includes>
                                     <outputDirectory>${project.build.directory}/openapi-generator-templates</outputDirectory>

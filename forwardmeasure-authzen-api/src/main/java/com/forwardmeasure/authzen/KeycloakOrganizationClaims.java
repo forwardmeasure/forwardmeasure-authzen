@@ -50,8 +50,8 @@ public final class KeycloakOrganizationClaims {
         organizationRoles(organization.get("resource_access"), clientId);
     try {
       return new ActiveOrganization(
-          com.forwardmeasure.platform.identifiers.TenantId.forDid(
-              com.forwardmeasure.platform.identifiers.Did.parse(tenantDid)),
+          com.forwardmeasure.core.identifiers.TenantId.forDid(
+              com.forwardmeasure.core.identifiers.Did.parse(tenantDid)),
           organizationId,
           actorId,
           organizationRoles);

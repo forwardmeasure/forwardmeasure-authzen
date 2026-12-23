@@ -13,10 +13,10 @@ package com.forwardmeasure.authzen.client;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
-import com.forwardmeasure.platform.api.JsonTrees;
-import com.forwardmeasure.platform.identifiers.Did;
-import com.forwardmeasure.platform.identifiers.TenantId;
-import com.forwardmeasure.platform.retry.DependencyRetry;
+import com.forwardmeasure.core.api.JsonTrees;
+import com.forwardmeasure.core.identifiers.Did;
+import com.forwardmeasure.core.identifiers.TenantId;
+import com.forwardmeasure.core.retry.DependencyRetry;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -47,8 +47,8 @@ public final class TenantClientCredentials {
    * process's environment gives ({@link DependencyRetry#configured()}); a token request waits for
    * the endpoint's answer.
    *
-   * @throws com.forwardmeasure.platform.retry.RetrySettingRefused naming the variable, when a value
-   *     of the platform setting cannot be used
+   * @throws com.forwardmeasure.core.retry.RetrySettingRefused naming the variable, when a value of
+   *     the platform setting cannot be used
    */
   public TenantClientCredentials(URI endpoint, String clientId, String secret) {
     this(endpoint, clientId, secret, DependencyRetry.configured());

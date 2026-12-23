@@ -26,7 +26,7 @@ import com.forwardmeasure.authzen.AuthorizationRequest;
 import com.forwardmeasure.authzen.AuthorizationResource;
 import com.forwardmeasure.authzen.AuthorizationService;
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
-import com.forwardmeasure.platform.typeddata.PassThrough;
+import com.forwardmeasure.core.typeddata.PassThrough;
 import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;

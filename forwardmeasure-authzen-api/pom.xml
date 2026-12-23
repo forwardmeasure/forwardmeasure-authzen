@@ -38,8 +38,8 @@
     </description>
     <dependencies>
     <dependency>
-      <groupId>com.forwardmeasure.platform</groupId>
-      <artifactId>forwardmeasure-platform-typed-data</artifactId>
+      <groupId>com.forwardmeasure.core</groupId>
+      <artifactId>forwardmeasure-core-typed-data</artifactId>
     </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>

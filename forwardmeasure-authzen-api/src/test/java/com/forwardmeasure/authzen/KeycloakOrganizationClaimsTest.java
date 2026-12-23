@@ -25,8 +25,8 @@ import org.junit.jupiter.api.Test;
 class KeycloakOrganizationClaimsTest {
   private static final String DID = "did:web:tenant-a.example.test";
   private static final String ID =
-      com.forwardmeasure.platform.identifiers.TenantId.forDid(
-              com.forwardmeasure.platform.identifiers.Did.parse(DID))
+      com.forwardmeasure.core.identifiers.TenantId.forDid(
+              com.forwardmeasure.core.identifiers.Did.parse(DID))
           .toString();
   private static final String ORGANIZATION_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 

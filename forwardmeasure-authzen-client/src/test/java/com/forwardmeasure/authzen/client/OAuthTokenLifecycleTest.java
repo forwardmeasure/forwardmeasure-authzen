@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.forwardmeasure.authzen.AuthorizationUnavailableException;
-import com.forwardmeasure.platform.api.JsonTrees;
+import com.forwardmeasure.core.api.JsonTrees;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.net.URI;

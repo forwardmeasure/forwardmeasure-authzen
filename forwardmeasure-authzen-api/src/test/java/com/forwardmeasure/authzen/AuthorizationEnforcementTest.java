@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.forwardmeasure.platform.identifiers.TenantId;
+import com.forwardmeasure.core.identifiers.TenantId;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;

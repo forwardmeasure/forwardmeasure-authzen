@@ -30,7 +30,7 @@ import com.forwardmeasure.authzen.AuthorizationResource;
 import com.forwardmeasure.authzen.AuthorizationService;
 import com.forwardmeasure.authzen.KeycloakOrganizationClaims;
 import com.forwardmeasure.authzen.testkit.AuthzenKeycloakFixture;
-import com.forwardmeasure.platform.api.JsonTrees;
+import com.forwardmeasure.core.api.JsonTrees;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
@@ -91,9 +91,8 @@ class AuthzenAuthorizationServiceKeycloakIntegrationTest {
   static void startKeycloakAndProvisionRealAuthorization() {
     fixture = AuthzenKeycloakFixture.start();
     var tenantDid =
-        com.forwardmeasure.platform.identifiers.Did.parse(
-            "did:fwmtest:tenant:" + UUID.randomUUID());
-    UUID tenantId = com.forwardmeasure.platform.identifiers.TenantId.forDid(tenantDid).value();
+        com.forwardmeasure.core.identifiers.Did.parse("did:fwmtest:tenant:" + UUID.randomUUID());
+    UUID tenantId = com.forwardmeasure.core.identifiers.TenantId.forDid(tenantDid).value();
     String organizationId = fixture.provisionTenant("widget-org", tenantDid, ROLE);
     fixture.grantResourceAuthorization(
         organizationId,

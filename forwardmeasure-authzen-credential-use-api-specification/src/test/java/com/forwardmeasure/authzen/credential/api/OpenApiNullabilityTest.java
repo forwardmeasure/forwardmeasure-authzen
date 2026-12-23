@@ -19,8 +19,8 @@ package com.forwardmeasure.authzen.credential.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.forwardmeasure.platform.api.LinearYamlFactory;
-import com.forwardmeasure.platform.api.contracts.OpenApiNullability;
+import com.forwardmeasure.core.api.LinearYamlFactory;
+import com.forwardmeasure.core.api.contracts.OpenApiNullability;
 import java.io.InputStream;
 import java.util.List;
 import org.junit.jupiter.api.Test;

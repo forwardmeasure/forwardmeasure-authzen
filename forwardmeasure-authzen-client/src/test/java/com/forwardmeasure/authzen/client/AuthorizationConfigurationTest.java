@@ -18,7 +18,7 @@ package com.forwardmeasure.authzen.client;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.forwardmeasure.platform.api.JsonTrees;
+import com.forwardmeasure.core.api.JsonTrees;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;

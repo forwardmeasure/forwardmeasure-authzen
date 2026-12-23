@@ -29,7 +29,7 @@
     </description>
     <dependencies>
         <!-- OpenApiNullabilityTest: this document keeps the platform's null rule. -->
-        <dependency><groupId>com.forwardmeasure.platform</groupId><artifactId>forwardmeasure-platform-api-contracts</artifactId><scope>test</scope></dependency>
+        <dependency><groupId>com.forwardmeasure.core</groupId><artifactId>forwardmeasure-core-api-contracts</artifactId><scope>test</scope></dependency>
         <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId><scope>test</scope></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
     </dependencies>

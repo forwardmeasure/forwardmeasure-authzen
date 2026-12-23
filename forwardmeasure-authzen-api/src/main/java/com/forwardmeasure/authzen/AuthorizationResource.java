@@ -16,7 +16,7 @@
  */
 package com.forwardmeasure.authzen;
 
-import com.forwardmeasure.platform.typeddata.PassThrough;
+import com.forwardmeasure.core.typeddata.PassThrough;
 import java.util.Map;
 import java.util.Objects;
 

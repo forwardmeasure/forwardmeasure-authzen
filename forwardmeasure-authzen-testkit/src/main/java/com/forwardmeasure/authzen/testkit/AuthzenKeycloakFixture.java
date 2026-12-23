@@ -18,8 +18,8 @@ package com.forwardmeasure.authzen.testkit;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.forwardmeasure.platform.api.JsonTrees;
-import com.forwardmeasure.platform.typeddata.PassThrough;
+import com.forwardmeasure.core.api.JsonTrees;
+import com.forwardmeasure.core.typeddata.PassThrough;
 import com.forwardmeasure.testcontainers.keycloak.KeycloakTestContainer;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -389,7 +389,7 @@ public final class AuthzenKeycloakFixture implements AutoCloseable {
    * @return the new Organization's id
    */
   public String provisionOrganization(
-      String organizationAlias, com.forwardmeasure.platform.identifiers.Did tenantDid) {
+      String organizationAlias, com.forwardmeasure.core.identifiers.Did tenantDid) {
     return createOrganization(organizationAlias, tenantDid);
   }
 
@@ -402,7 +402,7 @@ public final class AuthzenKeycloakFixture implements AutoCloseable {
    */
   public String provisionTenant(
       String organizationAlias,
-      com.forwardmeasure.platform.identifiers.Did tenantDid,
+      com.forwardmeasure.core.identifiers.Did tenantDid,
       String roleName) {
     ensureClientRole(roleName);
     String organizationId = createOrganization(organizationAlias, tenantDid);
@@ -897,7 +897,7 @@ public final class AuthzenKeycloakFixture implements AutoCloseable {
   }
 
   private String createOrganization(
-      String alias, com.forwardmeasure.platform.identifiers.Did tenantDid) {
+      String alias, com.forwardmeasure.core.identifiers.Did tenantDid) {
     Response created =
         send(
             "POST",

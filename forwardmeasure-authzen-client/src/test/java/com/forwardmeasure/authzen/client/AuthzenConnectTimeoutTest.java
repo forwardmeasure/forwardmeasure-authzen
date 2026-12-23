@@ -12,8 +12,8 @@ package com.forwardmeasure.authzen.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.forwardmeasure.platform.api.JsonTrees;
-import com.forwardmeasure.platform.retry.DependencyRetry;
+import com.forwardmeasure.core.api.JsonTrees;
+import com.forwardmeasure.core.retry.DependencyRetry;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;

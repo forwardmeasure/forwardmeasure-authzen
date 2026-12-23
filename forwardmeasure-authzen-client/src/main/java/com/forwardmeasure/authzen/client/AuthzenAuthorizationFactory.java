@@ -12,7 +12,7 @@ package com.forwardmeasure.authzen.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forwardmeasure.authzen.AuthorizationService;
-import com.forwardmeasure.platform.retry.DependencyRetry;
+import com.forwardmeasure.core.retry.DependencyRetry;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -32,8 +32,8 @@ public final class AuthzenAuthorizationFactory {
    * process's environment gives ({@link DependencyRetry#configured()}); {@code requestTimeout}
    * bounds one decision or token request.
    *
-   * @throws com.forwardmeasure.platform.retry.RetrySettingRefused naming the variable, when a value
-   *     of the platform setting cannot be used
+   * @throws com.forwardmeasure.core.retry.RetrySettingRefused naming the variable, when a value of
+   *     the platform setting cannot be used
    */
   public static AuthorizationService create(
       ObjectMapper mapper,

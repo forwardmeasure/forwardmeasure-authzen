@@ -19,7 +19,7 @@ package com.forwardmeasure.authzen;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.forwardmeasure.platform.identifiers.TenantId;
+import com.forwardmeasure.core.identifiers.TenantId;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

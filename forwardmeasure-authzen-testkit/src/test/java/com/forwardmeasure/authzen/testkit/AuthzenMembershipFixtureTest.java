@@ -23,9 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.forwardmeasure.platform.api.JsonTrees;
-import com.forwardmeasure.platform.identifiers.Did;
-import com.forwardmeasure.platform.identifiers.TenantId;
+import com.forwardmeasure.core.api.JsonTrees;
+import com.forwardmeasure.core.identifiers.Did;
+import com.forwardmeasure.core.identifiers.TenantId;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
